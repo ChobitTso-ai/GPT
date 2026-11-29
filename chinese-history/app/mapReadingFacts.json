@@ -1,0 +1,36 @@
+{
+  "qin": {
+    "timeNote": "跨年代綜合圖，不是前221年的單年地圖",
+    "steps": [
+      { "title": "先看時間", "text": "秦在西元前221年統一六國，之後仍持續擴展。這張圖把秦代不同年份的範圍放在一起看。" },
+      { "title": "再找都城", "text": "星星是秦都咸陽，位於渭河北岸。都城是政權處理重要政事的中心。" },
+      { "title": "最後看變化", "text": "西元前214年，秦在嶺南設南海、桂林、象三郡。這不表示前221年已同時管到圖上的每個地方。" }
+    ],
+    "question": "找找看：咸陽在渭河的哪一邊？可按「放大地圖」再找。",
+    "sequence": [],
+    "separateExtraRegions": [],
+    "islandNote": "海南島的地理輪廓，不等於秦朝已在整座島上直接設郡管理；本圖不替全島新增秦的政治填色。",
+    "sources": [
+      { "name": "王子今：秦漢南邊研究（《史記》設郡紀年）", "url": "https://www.nopss.gov.cn/BIG5/n1/2023/0814/c219544-40056062.html" },
+      { "name": "海南省博物館：海南歷史陳列（海南建置）", "url": "https://www.hainanmuseum.org/hnbwgcms/info/597" }
+    ]
+  },
+  "three-kingdoms": {
+    "timeNote": "定格在西元262年：魏、蜀漢、吳同時存在",
+    "steps": [
+      { "title": "先看時間", "text": "這張圖像一張西元262年的照片。當時魏、蜀漢、吳三個政權都還存在。" },
+      { "title": "再找都城", "text": "三顆星星分別是魏的洛陽、蜀漢的成都、吳的建業。建業約在今天的南京。" },
+      { "title": "最後看變化", "text": "三國時代到280年結束，但三個政權不是一起存在到最後。看下面的順序，就能分清楚。" }
+    ],
+    "question": "找找看：三座都城中，哪一座最靠近東海？",
+    "sequence": [ "263年：蜀漢滅亡", "265年：晉取代魏", "280年：晉滅吳" ],
+    "separateExtraRegions": [ "wu" ],
+    "islandNote": "海南用中性底色與點線輪廓表示。吳曾出兵海南，並於242年在大陸徐聞設珠崖郡；郡名、遙領與島上實際管轄不能直接畫上等號，本圖不推定全島的精確控制線。",
+    "sources": [
+      { "name": "教育部：中國歷代紀年表（魏、蜀、吳起迄）", "url": "https://dict.revised.moe.edu.tw/appendix.jsp?ID=1&la=1&powerMode=0" },
+      { "name": "南京孫權紀念館：吳都展覽（建業與遷都）", "url": "https://zschina.nanjing.gov.cn/zszx/dtxx/202510/t20251015_5667220.html" },
+      { "name": "海南省規劃展覽館：建置沿革（242年徐聞設郡）", "url": "https://www.hainwin.com/plus/list.php?tid=18" },
+      { "name": "中國人民大學清史所：珠崖、儋耳史地討論（遙領與管轄）", "url": "https://iqh.ruc.edu.cn/old/zglsdlyj/lsdl_xrml/tqx/ffc0d047dc534319bd102af0bf595de9.htm" }
+    ]
+  }
+}
