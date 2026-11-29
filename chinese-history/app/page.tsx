@@ -3,7 +3,7 @@
 /**
  * © 2026 Tso KY - All Rights Reserved
  * Protected against reverse engineering and unauthorized modification
- * 中國歷史冒險書 v1.8
+ * 中國歷史冒險書 v1.9
  */
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
@@ -17,6 +17,14 @@ import { placeMapLabels, type MapLabel } from "./mapLabels";
 import redrawData from "./militaryRedraws.json";
 import equipmentRedrawData from "./equipmentRedraws.json";
 import OpeningBook from "./OpeningBook";
+import readingFactsData from "./mapReadingFacts.json";
+
+type MapReadingFacts = {
+  timeNote: string; steps: {title: string; text: string}[]; question: string;
+  sequence: string[]; separateExtraRegions: string[]; islandNote: string;
+  sources: {name: string; url: string}[];
+};
+const mapReadingFacts: Record<string, MapReadingFacts> = readingFactsData;
 
 const militaryRedraws: Record<string, Record<string, {src: string; alt: string; caption: string; note: string; sources: {name: string; url: string}[]}>> = redrawData;
 const equipmentRedraws: Record<string, {src: string; alt: string; caption: string; representativeEra: string; note: string; sources: {name: string; url: string}[]}> = equipmentRedrawData;
@@ -124,7 +132,7 @@ const eras: Era[] = [
   {
     id: "western-jin",
     name: "西晉",
-    years: "266–316",
+    years: "265–316",
     mark: "晉",
     summary: "司馬炎建立西晉，並在 280 年結束三國分立。",
     remember: "統一沒有維持很久，之後北方再度陷入動盪。",
@@ -1088,6 +1096,7 @@ function HistoryMap({
   const template = mapProfiles[eraMap[eraId] ?? "unified"];
   const snapshot = mapSnapshots[eraId];
   const isAtlas = Boolean(snapshot);
+  const readingFacts = mapReadingFacts[eraId];
   const project = isAtlas ? projectAtlas : projectLonLat;
   const landShapes = isAtlas ? atlasLand : eastAsiaLand;
   const rivers = isAtlas ? atlasRivers : eastAsiaRivers;
@@ -1096,7 +1105,9 @@ function HistoryMap({
     ? { ...template, title: `${eraName}核心範圍示意`, regions: [{ key: "unified", name: eraName }] }
     : template;
   const regionCoordinates = (key: string) => snapshot?.geometry[key] ?? historicalRegionCoordinates[key];
-  const regionRings = (key: string) => [regionCoordinates(key), ...(snapshot?.extraGeometry?.[key] ?? [])];
+  // 地理島形與實際管轄分開呈現；來源座標保留，不推畫島內控制線。
+  const referenceIslands = (readingFacts?.separateExtraRegions ?? []).flatMap(key => snapshot?.extraGeometry?.[key] ?? []);
+  const regionRings = (key: string) => [regionCoordinates(key), ...(readingFacts?.separateExtraRegions.includes(key) ? [] : snapshot?.extraGeometry?.[key] ?? [])];
   const mapId = useId().replace(/:/g, "");
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState<[number, number]>([0, 0]);
@@ -1111,8 +1122,7 @@ function HistoryMap({
     observer.observe(frame);
     return () => observer.disconnect();
   }, []);
-  const regionPoints = profile.regions.flatMap((region) =>
-    regionRings(region.key).flat().map(([lon, lat]) => project(lon, lat)));
+  const regionPoints = [...profile.regions.flatMap(region => regionRings(region.key).flat()), ...referenceIslands.flat()].map(([lon, lat]) => project(lon, lat));
   const minX = Math.min(...regionPoints.map(([x]) => x));
   const maxX = Math.max(...regionPoints.map(([x]) => x));
   const minY = Math.min(...regionPoints.map(([, y]) => y));
@@ -1186,7 +1196,7 @@ function HistoryMap({
       <div className="map-heading">
         <div>
           <span className="map-kicker">歷史地理圖冊 · {eraName}</span>
-          <strong>{profile.title}</strong><span className="map-period">{snapshot?.year ?? eras.find((era) => era.id === eraId)?.years} · {snapshot ? "重繪樣板，疆界待校核" : "舊概略範圍，待重繪"}</span>
+          <strong>{profile.title}</strong><span className="map-period">{snapshot?.year ?? eras.find((era) => era.id === eraId)?.years} · {readingFacts?.timeNote ?? "舊概略範圍，待重繪"}</span>
         </div>
         {mapTransition && (
           <span className="map-transition-hint">
@@ -1251,6 +1261,11 @@ function HistoryMap({
               );
             })}
           </g>
+          {referenceIslands.length > 0 && <g className="map-reference-islands" aria-label="海南島地形；島上實際管轄待辨">
+            {referenceIslands.map((ring, index) => <path key={index} d={svgPath(ring.map(([lon, lat]) => project(lon, lat)), true)}>
+              <title>{readingFacts.islandNote}</title>
+            </path>)}
+          </g>}
           <g className="map-rivers" aria-hidden="true">
             {rivers.map((river, index) => <path d={svgPath(river.points)} data-river={river.name} key={`${river.name}-${index}`} />)}
           </g>
@@ -1338,15 +1353,24 @@ function HistoryMap({
           <i aria-hidden="true" />{region.name}
         </button>)}
       </div>
+      {referenceIslands.length > 0 && <p className="map-island-key"><i aria-hidden="true" />海南：島形可辨，吳在島上的實際管轄待辨。</p>}
       <div className="map-reading-guide" aria-live="polite">
         <strong>{selectedRegion ? profile.regions.find((region) => region.key === selectedRegion)?.name : "讀圖線索"}</strong>
-        <p>{profile.note}</p>
+        {readingFacts ? <>
+          <ol className="map-reading-steps">{readingFacts.steps.map(step => <li key={step.title}><b>{step.title}</b><p>{step.text}</p></li>)}</ol>
+          {readingFacts.sequence.length > 0 && <ol className="map-time-sequence" aria-label="三國政權結束的先後順序">{readingFacts.sequence.map(event => <li key={event}>{event}</li>)}</ol>}
+          <p className="map-find-question">{readingFacts.question}</p>
+        </> : <p>{profile.note}</p>}
         {snapshot?.uncertainArea && <p className="map-uncertainty-note"><i aria-hidden="true" />斜線：永昌郡西南界待核，不表示整郡都未受控制。</p>}
         <span>主要城市：{historicalCities.map((city) => city.name).join("、") || "本圖未標示"}。</span>
       </div>
       <details className="map-source-note"><summary>圖冊說明與資料來源</summary>
         <p>以真實地理底圖呈現{regionNames.join("、")}的概略位置。邊界會隨年代改變，本圖用來辨認相對位置，不代表精密疆界或現代國界。</p>
         <p>海岸與河流使用公開領域地理資料，代表現代地理參照，不代表古代河道與海岸完全相同。</p>
+        {readingFacts && <>
+          <p>{profile.note}</p><p>{readingFacts.islandNote}</p>
+          <ul className="map-fact-sources">{readingFacts.sources.map(source => <li key={source.url}><a href={source.url} target="_blank" rel="noreferrer">{source.name}</a></li>)}</ul>
+        </>}
         {isAtlas && <p>圖冊底板採Albers等積圓錐投影；海岸、地形、河流、城市與歷史範圍使用同一座標轉換。北向標依所在經線計算，暖色陰影不作高程讀值。</p>}
         {!snapshot && <p>本節仍沿用舊概略範圍，尚未依明確代表年份重建。章節年代不是全圖各地同時受控的證據；並存政權、都城與邊界仍待逐一核對。</p>}
         {snapshot && <p>歷史輪廓：<a href={snapshot.source} target="_blank" rel="noreferrer">{snapshot.credit}</a>（<a href={snapshot.licenseUrl} target="_blank" rel="noreferrer">{snapshot.license}</a>）。本圖依原圖重新描繪、簡化並近似配準，非精密疆界；星形表示此時點的都城。</p>}
@@ -1482,7 +1506,7 @@ export default function Home() {
         </div>
 
         <OpeningBook opening={opening} onOpen={openBook} onComplete={() => setEntered(true)} />
-        <p className="version-mark">v1.8</p>
+        <p className="version-mark">v1.9</p>
       </main>
     );
   }
@@ -1494,7 +1518,7 @@ export default function Home() {
           <span className="brand-seal" aria-hidden="true">史</span>
           <span>
             <strong>中國歷史冒險書</strong>
-            <small>帝制時代 · v1.8</small>
+            <small>帝制時代 · v1.9</small>
           </span>
         </a>
         <nav aria-label="主要導覽">
@@ -1768,6 +1792,8 @@ export default function Home() {
           <h3>18 件代表裝備與軍事科技</h3>
           <p>同一種技術可能跨越多個朝代；比較它們如何延續、改變或被新技術取代。</p>
         </div>
+        <details className="equipment-library">
+        <summary>展開裝備圖鑑：18 件裝備與軍事科技</summary>
         <div className="weapon-grid">
           {[...weapons, ...extraWeapons].map((weapon, index) => {
             const redraw = equipmentRedraws[weapon.name];
@@ -1798,6 +1824,7 @@ export default function Home() {
             );
           })}
         </div>
+        </details>
       </section>
 
       <section className="quiz-section" id="quiz">
@@ -1871,7 +1898,7 @@ export default function Home() {
 
       <footer>
         <div>
-          <strong>中國歷史冒險書 v1.8</strong>
+          <strong>中國歷史冒險書 v1.9</strong>
           <p>穿越中國帝制時代 · 給小小歷史探險家的互動入口</p>
         </div>
         <div className="copyright">
