@@ -1,114 +1,118 @@
 /** © 2026 Tso KY - All Rights Reserved
- * Protected against reverse engineering and unauthorized modification
- * AI 遊戲實驗室 · 動態網頁簡報 v0.1
+ * Protected against reverse engineering and unauthorized modification · v1.0
+ * 八堂親子動態課程，原教材順序與三段v2.0影片。
  */
-'use strict';
-const VERSION='0.1';
-const slide=document.querySelector('#slide');
-const next=document.querySelector('#next'),prev=document.querySelector('#prev');
-const replay=document.querySelector('#replay'),pause=document.querySelector('#pause');
-const notes=document.querySelector('#notes');
-const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
-let page=0,step=0,question=0,selected=null,revealed=false,animations=[],paused=false;
-let motionToken=0;
-const maxSteps=[0,3,2,0,0];
-const questions=[
-  {claim:'紅鑰匙可以打開北門。',correct:1,label:'不符',reason:'規則①：藍鑰匙開北門；規則②：紅鑰匙開南門。',detail:'口氣很確定，也要回到規則核對。',color:'red',success:false},
-  {claim:'藍鑰匙可以開一次北門。',correct:0,label:'支持',reason:'規則①加上規則③，共同支持這句話。',detail:'藍鑰匙開北門，而且每把只能開一次。',color:'blue',success:true},
-  {claim:'藍鑰匙藏在圖書館。',correct:2,label:'資料不足',reason:'三條規則都沒有寫鑰匙藏在哪裡。',detail:'還不能判定位置。沒有依據，不代表一定是錯的。',color:'blue',success:null}
-];
-const rules=['藍鑰匙開北門','紅鑰匙開南門','每把鑰匙只能開一次'];
-const eyebrow=(text)=>`<p class="eyebrow">第 03 堂 · ${text}</p>`;
-function world(color='blue',thinking=false){
- return `<div class="world" aria-label="方塊校園，北門與南門並排。${color==='blue'?'藍':'紅'}鑰匙與方塊軍師在門前。"><span class="world-status" id="world-status">先找規則，再下結論</span><img class="door north" src="assets/door.webp" alt="北門"><img class="door south" src="assets/door.webp" alt="南門"><span class="door-label north-label">北門</span><span class="door-label south-label">南門</span><img class="robot" src="assets/${thinking?'robot-think':'robot'}.webp" alt="沿用課程原角色的方塊軍師"><img class="key" src="assets/key-${color}.webp" alt="${color==='blue'?'藍':'紅'}鑰匙"></div>`;
+import {curriculum} from './curriculum.js?v=1.0';
+const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const slide=$('#slide'),next=$('#next'),prev=$('#prev'),replay=$('#replay'),pause=$('#pause'),notes=$('#notes');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+const stageNames=['先猜先玩','概念聊天','動手小遊戲','AI操作與選擇','實測與生活情境','今天的發現'];
+const clocks=['0～2','2～6','6～10','10～19','19～23','23～25'];
+const firstClocks=['0:00～0:45','0:45～1:00','1:00～1:30','1:30～3:30','3:30～6:30','6:30～10:30','10:30～19:00','19:00～23:00','23:00～25:00'];
+let lesson=null,page=0,step=1,card=0,cardChoice='',cardAnswer=false,transferAnswer=false,motion=[],paused=false,token=0;
+let gameStars=0,gameWon=false,gameBug=false,gameMessage='先說你預期的結果，再按按鈕。';
+const allSlides=curriculum.lessons.map(l=>l.id===1?[
+ {kind:'opening',title:curriculum.opening[0].title,lines:curriculum.opening[0].lines},
+ {kind:'history',title:curriculum.opening[1].title,lines:curriculum.opening[1].lines},
+ {kind:'picture',title:'四次改變世界的工具',lines:curriculum.revolution.quadrants.map(q=>q.title)},
+ ...l.slides.map(([title,lines],stage)=>({kind:'stage',stage,title,lines}))
+]:l.slides.map(([title,lines],stage)=>({kind:'stage',stage,title,lines})));
+function current(){return lesson===null?null:allSlides[lesson][page];}
+function hasVideo(){const s=current();return s?.kind==='stage'&&curriculum.lessons[lesson].video?.stage===s.stage+1;}
+function stop(){token++;motion.forEach(a=>a.cancel());motion=[];paused=false;const v=$('#lesson-video');if(v)v.pause();pause.textContent='暫停動作';pause.disabled=true;replay.disabled=true;}
+function updateRoute(){history.replaceState(null,'',lesson===null?location.pathname:'#'+(lesson+1)+'/'+(page+1));}
+function resetPage(){step=1;card=0;cardChoice='';cardAnswer=false;transferAnswer=false;gameStars=0;gameWon=false;gameBug=false;gameMessage='先說你預期的結果，再按按鈕。';}
+function openLesson(id,p=0){stop();lesson=id;page=Math.max(0,Math.min(p,allSlides[id].length-1));resetPage();render();window.scrollTo({top:0,behavior:'instant'});}
+function menu(){stop();lesson=null;render();window.scrollTo({top:0,behavior:'instant'});}
+function eyebrow(text){return `<p class="eyebrow">第 ${String(lesson+1).padStart(2,'0')} 堂 · ${esc(text)}</p>`;}
+function visibleLines(lines){const count=hasVideo()||current()?.stage===2?lines.length:step;return lines.slice(0,count).map((x,i)=>`<p class="reveal-line ${i===count-1?'current':''}">${esc(x)}</p>`).join('');}
+function art(caption='',scam=false){return `<div class="art-panel ${current()?.stage===5?'summary-art':''}"><img class="course-art" src="assets/${scam?'wall':'cover'}.webp" alt="本課程AI生成的原創方塊校園插畫">${caption?`<p class="art-caption">${esc(caption)}</p>`:''}</div>`;}
+function world(color='blue',think=false){return `<div class="world" aria-label="方塊校園的北門與南門"><span class="world-status" id="world-status">先找規則，再下結論</span><img class="door north" src="assets/door.webp" alt="北門"><img class="door south" src="assets/door.webp" alt="南門"><span class="door-label north-label">北門</span><span class="door-label south-label">南門</span><img class="robot" src="assets/${think?'robot-think':'robot'}.webp" alt="方塊軍師"><img class="key" src="assets/key-${color}.webp" alt="${color==='blue'?'藍':'紅'}鑰匙"></div>`;}
+function keyMotion(target,success){
+ const key=$('.key'),door=$('.'+target);if(!key||!door)return;
+ const t=token;if(!key.complete||!door.complete){Promise.all([key.decode(),door.decode()]).then(()=>{if(t===token)keyMotion(target,success);}).catch(()=>{});return;}
+ const a=key.getBoundingClientRect(),b=door.getBoundingClientRect(),dx=b.left+b.width*.55-a.left-a.width*.5,dy=b.top+b.height*.45-a.top-a.height*.5;
+ $('#world-status').textContent=success?'依規則，這把鑰匙能開北門':'紅鑰匙應該開南門';
+ replay.disabled=false;
+ if(reduce.matches){key.style.transform=`translate(${dx}px,${dy}px)`;return;}
+ motion=[key.animate([{transform:'translate(0,0) rotate(-12deg)'},{transform:`translate(${dx}px,${dy}px) rotate(0deg)`,offset:.7},{transform:`translate(${dx}px,${dy}px) rotate(${success?28:-12}deg)`,offset:.85},{transform:`translate(${dx}px,${dy}px) rotate(0deg)`}],{duration:2200,easing:'ease-in-out',fill:'forwards'}),door.animate(success?[{filter:'brightness(1)'},{filter:'brightness(1)',offset:.7},{filter:'brightness(1.4)'}]:[{transform:'translateX(0)'},{transform:'translateX(0)',offset:.7},{transform:'translateX(-5px)',offset:.8},{transform:'translateX(5px)',offset:.9},{transform:'translateX(0)'}],{duration:2200,fill:'forwards'})];
+ pause.disabled=false;Promise.all(motion.map(a=>a.finished)).then(()=>{if(t===token){pause.disabled=true;paused=false;pause.textContent='暫停動作';}}).catch(()=>{});
 }
-function stopMotion(){motionToken++;for(const a of animations)a.cancel();animations=[];paused=false;pause.textContent='暫停動作';pause.disabled=true;}
-function moveKey(color,target,success){
- const key=slide.querySelector('.key'),door=slide.querySelector('.'+target),status=slide.querySelector('#world-status');
- if(!key||!door)return;
- if(!door.complete||!key.complete){
-  const token=motionToken;
-  Promise.all([door.decode(),key.decode()]).then(()=>{if(token===motionToken)moveKey(color,target,success);}).catch(()=>{});
-  return;
- }
- const kr=key.getBoundingClientRect(),dr=door.getBoundingClientRect();
- const dx=dr.left+dr.width*.55-kr.left-kr.width*.5,dy=dr.top+dr.height*.45-kr.top-kr.height*.5;
- status.textContent=success?'依規則，這把鑰匙可以開門':'依規則，這把鑰匙不能開北門';
- if(reduceMotion.matches){key.style.transform=`translate(${dx}px,${dy}px)`;return;}
- const token=motionToken;
- const keyMotion=key.animate([{transform:'translate(0,0) rotate(-12deg)',offset:0},{transform:`translate(${dx}px,${dy}px) rotate(0deg)`,offset:.65},{transform:`translate(${dx}px,${dy}px) rotate(${success?30:-12}deg)`,offset:.8},{transform:`translate(${dx}px,${dy}px) rotate(${success?0:10}deg)`,offset:.9},{transform:`translate(${dx}px,${dy}px) rotate(0deg)`,offset:1}],{duration:2200,easing:'ease-in-out',fill:'forwards'});
- const doorMotion=door.animate(success?[{filter:'brightness(1)'},{filter:'brightness(1)',offset:.65},{filter:'brightness(1.4)'},{filter:'brightness(1.1)'}]:[{transform:'translateX(0)'},{transform:'translateX(0)',offset:.65},{transform:'translateX(-5px)',offset:.75},{transform:'translateX(5px)',offset:.85},{transform:'translateX(0)'}],{duration:2200,fill:'forwards'});
- animations=[keyMotion,doorMotion];pause.disabled=false;
- Promise.all(animations.map(a=>a.finished)).then(()=>{if(token===motionToken){pause.disabled=true;paused=false;pause.textContent='暫停動作';}}).catch(()=>{});
+function cardOptions(){return [['照規則','看例子學習','生成內容'],['能檢查','要補條件','不需真實個資'],['支持','不符','資料不足'],['先選一個玩法','寫清楚規則','實際測試'],['先說預期','觀察實際','重測一次'],['停下找大人','查已知官方入口','還需要確認'],['當面找本人','用已知電話','保留不確定'],['說明分工','展示證據','說出限制']][lesson];}
+function choiceSelected(x){return Array.isArray(cardChoice)?cardChoice.includes(x):cardChoice===x;}
+function cardsHTML(){const l=curriculum.lessons[lesson],c=l.cards[card],chosen=Array.isArray(cardChoice)?cardChoice.join('、'):cardChoice;return `<div class="activity"><p class="card-count">${l.video&&card===0?'暖身 · 影片已談過':'情境卡'} ${card+1} / ${l.cards.length}</p><p class="scenario">${esc(c[0])}</p><div class="choices" role="group" aria-label="先選想法，再說理由">${cardOptions().map(x=>`<button data-choice="${esc(x)}" class="${choiceSelected(x)?'chosen':''}" aria-pressed="${choiceSelected(x)}">${esc(x)}</button>`).join('')}</div><p class="small">${chosen?'你選了「'+esc(chosen)+'」。請說出理由。':'先各自想五秒，彼此不用搶快。'}${lesson===0?'分類可能重疊，可以選不只一項。':''}</p>${cardAnswer?`<p class="answer" role="status">${esc(c[1])}</p>`:''}<div class="card-controls"><button id="card-reveal">${cardAnswer?'再想一次':'揭曉依據'}</button><button id="card-next" ${card===l.cards.length-1?'disabled':''}>下一張情境卡</button></div></div>`;}
+function videoHTML(){const v=curriculum.lessons[lesson].video;return `<section class="video-section" aria-label="課堂原影片"><div class="video-heading"><strong>${esc(v.title)}</strong><small>${v.seconds}秒 · v2.0</small></div><video id="lesson-video" controls playsinline preload="metadata" poster="assets/${lesson===2?'cover':'wall'}.webp" aria-label="第${lesson+1}堂原課程影片"><source src="${esc(v.file)}" type="video/mp4"></video><p id="video-status" class="video-status" role="status">影片會在約${v.pause}秒停下，讓兩人先想、再一起回答。</p><div class="video-actions"><button id="video-play" class="primary">播放影片</button><button id="video-restart">從頭播放</button></div><p class="video-hint">字幕已在畫面上。影片沒有配音，由家長朗讀；${lesson===6?'語音條是畫面示意，沒有播放仿冒人聲。':'有輕柔音效。'}<br>影片與停下討論都算在本頁的原課時內。</p></section>`;}
+function bindVideo(){const v=$('#lesson-video'),spec=curriculum.lessons[lesson].video,button=$('#video-play'),status=$('#video-status');let held=false;
+ const play=()=>v.play().catch(()=>{status.textContent='尚未開始播放，請按影片自己的播放按鈕。';});
+ const update=()=>{button.textContent=v.ended?'再看一次':v.paused?(held?'討論後繼續播放':'播放影片'):'暫停影片';pause.disabled=v.paused;pause.textContent='暫停動作';replay.disabled=false;};
+ const checkpoint=()=>{if(!held&&v.currentTime>=spec.pause&&!v.ended){held=true;v.pause();if(v.currentTime>spec.pause+.5)v.currentTime=spec.pause;status.classList.add('checkpoint');status.textContent='停下討論：'+spec.question+' 先各自想，再一起說理由。';update();}};
+ v.addEventListener('timeupdate',checkpoint);v.addEventListener('play',update);v.addEventListener('pause',update);v.addEventListener('ended',()=>{status.classList.remove('checkpoint');status.textContent='影片結束。'+spec.warmup;update();});
+ v.addEventListener('error',()=>{status.classList.add('video-error');status.textContent='影片暫時無法載入，可重整再試，或開帶課提示使用紙卡備案。';});
+ button.addEventListener('click',()=>{if(v.ended){held=false;v.currentTime=0;}if(v.paused){status.classList.remove('checkpoint');play();}else v.pause();});
+ const restart=()=>{held=false;v.currentTime=0;status.classList.remove('checkpoint');status.textContent='重新播放，仍會在教學提問點停下。';play();};
+ $('#video-restart').addEventListener('click',restart);v._restart=restart;update();
 }
-function revealIn(){if(reduceMotion.matches)return;const el=slide.querySelector('.copy');const a=el.animate([{opacity:.25,transform:'translateY(9px)'},{opacity:1,transform:'translateY(0)'}],{duration:380,easing:'ease-out'});animations.push(a);}
+function gameHTML(){return `<div class="game-demo ${gameWon?'open':''}"><p class="demo-label">課堂示範 · 原創「星星開門」</p>${lesson===4?`<div class="game-switch"><button data-mode="normal" aria-pressed="${!gameBug}">依三顆規則試玩</button><button data-mode="bug" aria-pressed="${gameBug}">教學模擬錯誤版</button></div>`:''}<p>規則：每次探索加一顆，最多三顆；三顆才能開門。</p><div class="game-world"><img src="assets/door.webp" alt="${gameWon?'已過關的門':'尚未打開的門'}"></div><div class="star-display" aria-label="${gameStars}顆星">${'★'.repeat(gameStars)+'☆'.repeat(3-gameStars)}</div><div class="game-buttons"><button id="explore" ${gameWon?'disabled':''}>探索</button><button id="open-door" ${gameWon?'disabled':''}>開門</button><button id="reset-game">重來</button></div><p class="game-status" role="status">${esc(gameMessage)}</p></div>`;}
+function bindGame(){const refresh=()=>{const old=$('.game-demo');old.outerHTML=gameHTML();bindGame();};$('#explore')?.addEventListener('click',()=>{gameStars=Math.min(3,gameStars+1);gameMessage='現在有'+gameStars+'顆星。你預期開門會發生什麼？';refresh();});$('#open-door')?.addEventListener('click',()=>{gameWon=gameStars>=(gameBug?2:3);gameMessage=gameWon?(gameBug&&gameStars===2?'教學模擬：只有兩顆，卻過關了。哪條規則沒做到？':'過關！探索與開門已鎖定。'):'還需要星星，現在不能過關。';refresh();});$('#reset-game')?.addEventListener('click',()=>{gameStars=0;gameWon=false;gameMessage='已回到零顆，門關閉，可以重新探索。';refresh();});document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{gameBug=b.dataset.mode==='bug';gameStars=0;gameWon=false;gameMessage=gameBug?'這是刻意準備的錯誤情境，先照原規則測試。':'依三顆星的規則，重做剛才的測試。';refresh();}));}
 function render(){
- stopMotion();
- let html='',caption='',motion=null;
- if(page===0){html=`<section class="slide intro"><div class="copy">${eyebrow('先猜先玩')}<h1>AI 也會<br>瞎掰嗎？</h1><p class="lead">說得很有自信，<br>就能相信？</p><p class="small">先各自想一想，再一起說。<br>今天用規則當證據。</p><p class="sample-label">親子動態課程 · 核心樣板</p></div></section>`;}
- if(page===1){
-  caption=['點「看第一條」，一起認識這個校園的規則。','藍鑰匙靠近北門。依規則①，它可以開這扇門。','紅鑰匙靠近南門。依規則②，它可以開這扇門。','「只能開一次」是條件；判斷時也要一起看。'][step];
-  html=`<section class="slide"><div class="copy">${eyebrow('概念聊天')}<h1>我們的<br>方塊規則</h1>${rules.map((r,i)=>step>i?`<p class="rule ${step===i+1?'active':''}"><span class="rule-number">規則${['①','②','③'][i]}</span>${r}</p>`:'').join('')}<p class="small" style="margin-top:1rem">這是本課自創的規則</p></div><div class="scene-wrap">${world(step===2?'red':'blue')}<p class="stage-caption">${caption}</p></div></section>`;
-  if(step===1||step===2)motion=[step===1?'blue':'red',step===1?'north':'south',true];
+ stop();updateRoute();$('#navigation').hidden=lesson===null;$('#teacher').hidden=lesson===null;$('#contents').hidden=lesson===null;
+ if(lesson===null){slide.innerHTML=`<section class="curriculum"><div class="course-welcome"><p class="menu-lead">八堂親子動態課程</p><h1>AI 遊戲實驗室</h1><p class="lead">打造自己的遊戲，<br>也學會保護作品與帳號。</p><p class="small">每堂20～30分鐘，由家長陪同。<br>準備紙筆，先各自想，再一起說。</p><p class="small">第03、06、07堂附原課程影片，可直接在課堂中播放。</p></div><ol class="lesson-list">${curriculum.lessons.map((l,i)=>`<li><button class="lesson-entry" data-lesson="${i}"><span class="number">${String(l.id).padStart(2,'0')}</span><span><strong>${esc(l.title)}</strong><small>${esc(l.question)}</small></span><span class="media-label">${l.video?'附影片':allSlides[i].length+'頁'}</span></button></li>`).join('')}</ol></section>`;document.querySelectorAll('[data-lesson]').forEach(b=>b.addEventListener('click',()=>openLesson(Number(b.dataset.lesson))));document.title='AI 遊戲實驗室｜八堂動態課程 v1.0';return;}
+ const l=curriculum.lessons[lesson],s=current(),isVideo=hasVideo(),clock=lesson===0?firstClocks[page]:clocks[s.stage],stage=s.kind==='stage'?stageNames[s.stage]:s.kind==='picture'?'看圖找差別':'親子開場';
+ let left=eyebrow(stage)+`<h1>${esc(s.title)}</h1>`,right='',after='';
+ if(s.kind==='picture'){
+  left+=`<p class="lead">${esc(curriculum.revolution.quadrants[step-1].caption)}</p><p class="deck-note">指一指：哪一格有好多設備連在一起？</p>`;
+  right=`<div class="picture-quadrants"><img src="assets/revolutions.webp" alt="四格原創教學插畫：蒸汽、電力生產線、單機電腦控制、設備智慧連網"><div>${curriculum.revolution.quadrants.map((q,i)=>`<button class="quadrant q${i} ${step===i+1?'active':''}" data-quadrant="${i+1}" aria-pressed="${step===i+1}"><span>${esc(q.title)}</span><em>${esc(q.caption)}</em></button>`).join('')}</div></div><p class="stage-caption">AI生成的教學示意。技術會持續並存，不考年代。</p>`;
+ }else if(s.kind==='opening'||s.kind==='history'){
+  left+=visibleLines(s.lines);right=art(s.kind==='history'?'AI也是智慧連網時代的重要工具':'一起試，也一起查');
+ }else if(s.stage===2){
+  if(lesson===2){left+=`<p class="question-count">情境 ${card+1} / 3</p><p class="quote">${esc(l.cards[card][0])}</p><div class="choices">${cardOptions().map(x=>`<button data-choice="${esc(x)}" class="${cardChoice===x?'chosen':''}" aria-pressed="${cardChoice===x}">${esc(x)}</button>`).join('')}</div><p class="hint">先各自選、說理由，再揭曉依據。</p>${cardAnswer?`<p class="answer" role="status">${esc(l.cards[card][1])}</p>`:''}<div class="card-controls"><button id="card-reveal">${cardAnswer?'再想一次':'揭曉依據'}</button><button id="card-next" ${card===2?'disabled':''}>下一張情境卡</button></div>`;right=world(card===0?'red':'blue',card===2)+`<div class="rules-reminder"><span>①藍鑰匙開北門</span><span>②紅鑰匙開南門</span><span>③每把只能開一次</span></div>`;}
+  else {left+=visibleLines(s.lines)+`<p class="deck-note">${esc(l.game)}</p>`;right=cardsHTML();}
+ }else{
+  left+=visibleLines(s.lines);
+  if(isVideo){left+=`<p class="deck-note">${lesson===5?'遊戲做好了，看看這個造型邀請。':lesson===6?'先聊聊：原創插畫能證明真實事件嗎？再看熟悉聲音的訊息。':'先想「怎麼確認」，再看方塊軍師的故事。'}</p><button class="task-action" id="narration">家長旁白稿</button>`;right=videoHTML();}
+  else if(s.stage===3&&(lesson===3||lesson===4)){right=gameHTML();}
+  else if(s.stage===4){right=`<div class="transfer-panel"><p class="demo-label">先想想這個情境</p><p class="transfer-question">${esc(l.transfer)}</p><button class="task-action" id="transfer-reveal">${transferAnswer?'收起參考說法':'說過理由，再看參考說法'}</button>${transferAnswer?`<p class="answer" role="status">${esc(l.answer)}</p>`:''}</div>`;}
+  else if(s.stage===1&&lesson===1){right=`<div class="concept-flow">${['目標','條件','成功標準'].map((x,i)=>`<div class="concept-part ${step===i+1?'active':''}"><span>${x}</span>${esc(['讓玩家有機會逃開追逐','每局一次、持續三秒、不造成傷害','能檢查啟用、結束、用完後的狀態'][i])}</div>`).join('')}</div>`;}
+  else if(s.stage===1&&lesson===5){right=`<div class="key-metaphor"><img src="assets/key-blue.webp" alt="代表帳號憑證的鑰匙"><p>密碼與驗證碼<strong>是帳號的鑰匙</strong>不交給聊天對象</p></div>`;}
+  else right=art(s.stage===5?l.hook:l.question,lesson===5||lesson===6);
+  if(s.stage===3)left+='<button class="task-action primary" id="open-prompt">家長開啟提示詞</button><p class="deck-note">先由你決定，家長陪你使用AI。等待超過90秒，就用課前備案。</p>';
+  if(s.stage===5)left+=`<p class="lesson-end">${esc(l.exit)}</p>`;
  }
- if(page===2){
-  html=`<section class="slide"><div class="copy">${eyebrow('概念聊天')}<p class="simulation">教學模擬 · 人工編寫的說法</p><h1>方塊軍師<br>說對了嗎？</h1><p class="quote">「紅鑰匙開北門，<br>我非常確定！」</p>${step===0?'<p class="small">先各自想：哪一條規則支持它？</p>':`<div class="answer bad"><strong>和規則不符</strong>規則①寫藍鑰匙開北門，<br>規則②寫紅鑰匙開南門。</div>`}${step===2?'<p class="evidence">AI 可能弄錯。<br><span class="emphasis">說錯和故意騙人，要分開看。</span></p>':''}</div><div class="scene-wrap">${world('red',step>0)}<p class="stage-caption">${step===0?'看起來有把握，還需要核對證據。':step===1?'紅鑰匙到北門，依規則不能開。':'生成的內容可能有錯；不能因此認定每次都錯。'}</p></div></section>`;
-  if(step===1)motion=['red','north',false];
+ left+=`<p class="lesson-clock">25分鐘帶課版 · ${esc(clock)}${lesson===0&&page<3?'':' 分鐘'}</p>`;
+ slide.innerHTML=`<section class="slide ${s.kind==='picture'?'picture-slide':''} ${s.kind==='history'?'history-lines':''}" data-lesson="${l.id}" data-page="${page+1}" data-stage="${s.stage??s.kind}"><div class="copy">${left}</div><div class="scene-wrap">${right}</div></section>${after}`;
+ $('#position').textContent=`${page+1} / ${allSlides[lesson].length} 頁`;$('#version').textContent='第'+String(l.id).padStart(2,'0')+'堂 · 八堂親子課程 v1.0';
+ prev.disabled=page===0&&step===1;
+ const max=maxStep();next.textContent=step<max?(s.kind==='picture'?'看下一格':'下一步'):page<allSlides[lesson].length-1?'下一頁':lesson<7?'開始下一堂':'回八堂目錄';next.disabled=false;
+ if(isVideo)bindVideo();else if(lesson===2&&s.stage===2&&cardAnswer&&card<2)keyMotion('north',card===1);else if(lesson===2&&s.stage===2&&card===2)$('#world-status').textContent='鑰匙的位置：規則沒有提供';
+ if(!reduce.matches){const el=$('.copy'),a=el.animate([{opacity:.4,transform:'translateY(6px)'},{opacity:1,transform:'translateY(0)'}],{duration:280});motion.push(a);}
+ bindCards();bindGame();document.querySelectorAll('[data-quadrant]').forEach(b=>b.addEventListener('click',()=>{step=Number(b.dataset.quadrant);render();}));
+ $('#open-prompt')?.addEventListener('click',()=>showNotes('prompt'));$('#narration')?.addEventListener('click',()=>showNotes('narration'));$('#transfer-reveal')?.addEventListener('click',()=>{transferAnswer=!transferAnswer;render();});
+ document.title='第'+l.id+'堂 '+s.title+'｜AI遊戲實驗室 v1.0';
+}
+function bindCards(){document.querySelectorAll('[data-choice]').forEach(b=>b.addEventListener('click',()=>{const value=b.dataset.choice;if(lesson===0){const selected=Array.isArray(cardChoice)?cardChoice:[];cardChoice=selected.includes(value)?selected.filter(x=>x!==value):[...selected,value];}else cardChoice=value;render();[...document.querySelectorAll('[data-choice]')].find(x=>x.dataset.choice===value)?.focus();}));$('#card-reveal')?.addEventListener('click',()=>{cardAnswer=!cardAnswer;render();});$('#card-next')?.addEventListener('click',()=>{card=Math.min(2,card+1);cardChoice='';cardAnswer=false;render();});}
+function maxStep(){const s=current();if(!s)return 1;if(s.kind==='picture')return 4;if(hasVideo()||s.stage===2)return 1;return s.lines.length;}
+function forward(){if(notes.open||lesson===null)return;if(step<maxStep()){step++;render();}else if(page<allSlides[lesson].length-1){page++;resetPage();render();window.scrollTo({top:0,behavior:'instant'});}else if(lesson<7)openLesson(lesson+1);else menu();}
+function back(){if(notes.open||lesson===null)return;if(step>1){step--;render();}else if(page>0){page--;resetPage();step=maxStep();render();window.scrollTo({top:0,behavior:'instant'});}}
+function showNotes(mode='guide'){
+ if(lesson===null)return;const l=curriculum.lessons[lesson],s=current();const v=$('#lesson-video');if(v)v.pause();if(!v&&!pause.disabled&&!paused){paused=true;motion.filter(a=>a.playState==='running').forEach(a=>a.pause());pause.textContent='繼續動作';}
+ const para=(title,text)=>`<h3>${title}</h3><p>${esc(text)}</p>`;
+ let body='';
+ if(mode==='prompt'){body='<p>由家長檢視後，複製到自己使用的AI服務。只用虛構資料；本站不會代為送出。</p><textarea class="prompt-text" readonly aria-label="本堂完整提示詞">'+esc(l.prompt)+'</textarea><div class="notes-prompt-actions"><button id="copy-prompt">複製提示詞</button><span id="copy-status" class="copy-notice" role="status"></span></div>'+para('操作帶法',l.practice)+para('等待或設備備案',l.backup);}
+ else if(mode==='narration'&&l.video){body='<p>原影片v2.0沒有配音，使用原家長旁白稿v1.0。影片版本與旁白版本不同是正常的。</p><div class="narration">'+esc(l.video.script)+'</div>';}
+ else {
+  body=para('核心問題',l.question)+para('當堂成果',l.outcome)+para('課前準備',l.prep)+para('本頁帶法',s.kind==='opening'?curriculum.opening[0].narration:s.kind==='history'?curriculum.opening[1].narration:s.kind==='picture'?curriculum.revolution.narration:[l.slides[0][1].join('；'),l.talk,l.game,l.practice,l.transfer,l.exit][s.stage]);
+  body+='<h3>家長要掌握的概念</h3><ul class="notes-list">'+l.concept.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'+para('容易教錯的地方',l.misconception);
+  if(s.kind==='history'||s.kind==='picture')body+=para('歷史與插畫界線',s.kind==='history'?curriculum.openingFact:curriculum.revolution.factNote);
+  if(s.stage===2)body+='<h3>情境與參考說法</h3>'+l.cards.map(c=>'<p><strong>'+esc(c[0])+'</strong><br>'+esc(c[1])+'</p>').join('');
+  if(l.video&&hasVideo())body+=para('影片與原課時',`本頁播放${l.video.seconds}秒影片，約${l.video.pause}秒停下討論：${l.video.question}。${l.video.warmup}`)+para('無影片備案',l.video.noVideo)+para('畫面與情境界線',l.video.note);
+  body+=para('理解檢核',l.exit)+para('可接受的證據',l.expected)+para('沒有模型或設備時',l.backup)+'<h3>20／25／30分鐘</h3><p>25分鐘依本頁標示。一般六階段：20分鐘為2、3、3、7、3、2分鐘；30分鐘為2、5、5、11、5、2分鐘。第一堂先用45、15、30秒開場，再分配剩餘六階段為20分鐘：2、2、3、6.5、3、2；30分鐘：2、4、5、10.5、5、2。影片、朗讀及討論全部包含在原階段，不加時。</p>'+para('30分鐘延伸',l.extension)+'<p>每人保留最後的說明時間。家長記下兩人的原話或例子、實際用時與最投入的活動；不排名。課前由家長依當時適齡規則安排AI帳戶，不請孩子自行註冊。不要輸入真實姓名、學校、地址、照片、聲音、密碼或驗證碼。</p>';
+  body+='<h3>概念來源</h3><ul class="notes-list">'+l.sources.map(k=>{const a=curriculum.sources[k];return '<li><a href="'+esc(a.url)+'" target="_blank" rel="noopener noreferrer">'+esc(a.title)+'</a></li>';}).join('')+'</ul><p class="note">規則、活動與角色是課程自創；插畫是AI生成示意。外部AI輸出由家長操作與檢視，本站不呼叫AI服務。</p>';
  }
- if(page===3){const q=questions[question];
-  html=`<section class="slide"><div class="copy">${eyebrow('動手小遊戲')}<p class="question-count">${question===0?'暖身 · 剛才的例子':`新情境 · ${question} / 2`}</p><h1>證據在哪裡？</h1><p class="quote">${q.claim}</p><div class="choices" role="group" aria-label="選擇判斷">${['支持','不符','資料不足'].map((c,i)=>`<button data-choice="${i}" class="${selected===i?'chosen':''}" aria-pressed="${selected===i}">${c}</button>`).join('')}</div>${revealed?`<div class="answer ${q.correct===1?'bad':'good'}" role="status"><strong>${q.label}</strong>${q.reason}</div><p class="hint">${q.detail}</p>`:`<p class="hint">${selected===null?'先各自選，再說理由。':'已選「'+['支持','不符','資料不足'][selected]+'」。先說依據，再看解答。'}</p>`}</div><div class="scene-wrap">${world(q.color,q.success===null)}<div class="rules-reminder">${rules.map((r,i)=>`<span>${['①','②','③'][i]}${r}</span>`).join('')}</div><p class="stage-caption">${question===2?'規則沒交代位置；畫面也不是藏鑰匙的證據。':'可以口述或舉紙卡，彼此不用搶快。'}</p></div></section>`;
-  if(revealed&&q.success!==null)motion=[q.color,'north',q.success];
- }
- if(page===4){html=`<section class="slide recap"><div class="copy">${eyebrow('今天的發現')}<h1>答案的證據在哪裡？</h1><p class="lead">我的結論是……<br>依據是……<br>還不知道的是……</p><p class="small" style="margin-top:1.4rem">請每個人用自己的話說一次。</p><p class="small" style="margin-top:1.2rem">這次示範到這裡。<br>八堂完整課程正等待動態風格確認。</p><div class="finish-actions"><button id="restart">再上一次</button><a href="../">回知識冒險島</a></div></div></section>`;}
- slide.innerHTML=html;
- document.querySelector('#position').textContent=`${page+1} / 5 頁`;
- prev.disabled=page===0&&step===0;
- next.disabled=page===4||(page===3&&!revealed&&selected===null);
- next.textContent=page===0?'開始找證據':page===1?['看第一條','看第二條','看第三條','聽軍師怎麼說'][step]:page===2?['一起核對','看看為什麼','換你找證據'][step]:page===3?(revealed?(question<2?'下一個情境':'說說今天的發現'):'揭曉依據'):'已完成樣板';
- replay.disabled=!motion;
- if(motion)moveKey(...motion);else revealIn();
- if(page===1&&step===3)slide.querySelector('#world-status').textContent='每把鑰匙只能開一次';
- if(page===3&&question===2)slide.querySelector('#world-status').textContent='位置：規則沒有提供';
- slide.querySelectorAll('[data-choice]').forEach(b=>b.addEventListener('click',()=>{selected=Number(b.dataset.choice);revealed=false;render();slide.querySelector(`[data-choice="${selected}"]`).focus();}));
- slide.querySelector('#restart')?.addEventListener('click',()=>{page=0;step=0;question=0;selected=null;revealed=false;render();next.focus();});
- document.title=`${page===4?'今天的發現':'AI 遊戲實驗室'}｜動態課程 v${VERSION}`;
+ $('#notes-title').textContent=mode==='prompt'?'家長提示詞':mode==='narration'?'家長旁白稿':'第'+l.id+'堂帶課提示';$('#notes-body').innerHTML=body;notes.showModal();
+ $('#copy-prompt')?.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(l.prompt);$('#copy-status').textContent='已複製';}catch{$('.prompt-text').select();$('#copy-status').textContent='請使用複製快捷鍵';}});
 }
-function forward(){
- if(notes.open||next.disabled)return;
- if(page===3){if(!revealed){revealed=true;}else if(question<2){question++;selected=null;revealed=false;}else{page++;step=0;}}
- else if(step<maxSteps[page])step++;else{page++;step=0;}
- render();
-}
-function back(){
- if(notes.open||prev.disabled)return;
- if(page===4){page=3;question=2;selected=2;revealed=true;}
- else if(page===3){if(revealed)revealed=false;else if(question>0){question--;selected=null;}else{page=2;step=2;}}
- else if(step>0)step--;else{page--;step=maxSteps[page];}
- render();
-}
-next.addEventListener('click',forward);prev.addEventListener('click',back);
-replay.addEventListener('click',render);
-pause.addEventListener('click',()=>{paused=!paused;animations.forEach(a=>paused?a.pause():a.play());pause.textContent=paused?'繼續動作':'暫停動作';});
-document.addEventListener('keydown',e=>{
- if(notes.open||e.altKey||e.ctrlKey||e.metaKey)return;
- if(e.target.closest('input,textarea,select'))return;
- if(e.key===' '&&e.target.closest('button,a'))return;
- if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();forward();}
- if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();back();}
-});
-const teacherNotes=[
- '<p>對象：八至十歲孩子與陪同家長。這是第03堂前半段的互動樣板，約5～8分鐘，由家長控制節奏。</p><p>先各自想五秒，再一起公開答案。不排名，也不以搶快為獎勵。</p>',
- '<p>請先收集孩子「怎麼確認」的方法。三條規則按步驟出現，鑰匙的移動只表示配對關係，不是現有遊戲的設定。</p><p>先講規則，再聽軍師的說法。這段取代原本口述／影片示範，不重複計入課時。</p>',
- '<p>這是人工編寫的教學模擬，不是真實模型答錯的紀錄。先停在軍師說法，問「哪條規則支持？」再揭曉。</p><p>AI可能弄錯，與人蓄意詐騙分開講；不能教成AI每次都錯。</p>',
- '<p>第一題只作暖身，約20秒。第二題合併規則①與③；第三題檢查孩子是否能保留「資料不足」，而非一律判錯。</p><p>選擇可以更改；沒有分數或排名。請每人先說理由，再揭曉依據。</p>',
- '<p>讓每個孩子各說一句，八歲可口述或畫圖，十歲再補理由或反例。樣板未包含原第03堂後半的AI操作與生活情境，也尚未轉完八堂。</p>'
-];
-document.querySelector('#teacher').addEventListener('click',()=>{
- if(!pause.disabled&&!paused)pause.click();
- document.querySelector('#notes-body').innerHTML=teacherNotes[page]+'<p class="note">操作：上一步／推進、方向鍵、空白鍵；動作可暫停或重播。系統開啟「減少動態效果」時，直接呈現配對結果。</p><p class="note">概念來源：<a href="https://support.google.com/gemini/answer/13954172" target="_blank" rel="noopener noreferrer">Google：生成式 AI 的運作、錯誤與測試</a>。活動、規則與角色是課程自創。</p>';
- notes.showModal();
-});
-document.querySelector('#close-notes').addEventListener('click',()=>notes.close());
-reduceMotion.addEventListener('change',render);
-render();
-
+next.addEventListener('click',forward);prev.addEventListener('click',back);$('#contents').addEventListener('click',menu);$('#teacher').addEventListener('click',()=>showNotes());$('#close-notes').addEventListener('click',()=>notes.close());
+replay.addEventListener('click',()=>{const v=$('#lesson-video');if(v)v._restart();else render();});pause.addEventListener('click',()=>{const v=$('#lesson-video');if(v){v.pause();return;}paused=!paused;motion.filter(a=>a.playState!=='finished').forEach(a=>paused?a.pause():a.play());pause.textContent=paused?'繼續動作':'暫停動作';});
+document.addEventListener('keydown',e=>{if(notes.open||e.altKey||e.ctrlKey||e.metaKey||e.target.closest('video,input,textarea,select'))return;if(e.key===' '&&e.target.closest('button,a'))return;if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();forward();}if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();back();}});
+function readRoute(){const m=location.hash.match(/^#([1-8])\/(\d+)$/);if(m)openLesson(Number(m[1])-1,Number(m[2])-1);else menu();}
+window.addEventListener('hashchange',readRoute);reduce.addEventListener('change',render);readRoute();
