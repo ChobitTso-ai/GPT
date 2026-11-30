@@ -2,7 +2,7 @@
  * Protected against reverse engineering and unauthorized modification · v1.3
  * 八堂親子動態課程，原教材順序與三段v2.0影片。
  */
-import {createPresentationNavigation} from './presentation-nav.js?v=1.3';
+import {createPresentationNavigation} from './presentation-nav.js?v=1.3.1';
 import {curriculum} from './curriculum.js?v=1.3';
 import {teachingScene,animateTeachingUI,animateGameFeedback} from './teaching-motion.js?v=1.3';
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

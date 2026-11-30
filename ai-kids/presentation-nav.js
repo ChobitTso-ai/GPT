@@ -27,7 +27,7 @@ export function createPresentationNavigation({goPage,forward,back,onOverviewOpen
    const destination=Number(b.dataset.goPage),same=destination===state.page;
    dialog.close();if(!same)goPage(destination);
   }));
-  dialog.showModal();
+  dialog.showModal();dialog.scrollTop=0;
   grid.querySelector('[aria-current="page"]')?.focus({preventScroll:true});
   grid.querySelector('[aria-current="page"]')?.scrollIntoView({block:'nearest'});
  });
