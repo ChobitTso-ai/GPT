@@ -1,0 +1,46 @@
+/* © 2026 Tso KY - All Rights Reserved
+   Protected against reverse engineering and unauthorized modification · v1.3 */
+:root{--course-nav-height:0px}
+body.in-lesson{padding-bottom:calc(var(--course-nav-height) + 18px)}
+#presentation{touch-action:pan-y pinch-zoom}
+#navigation{position:fixed;bottom:0;left:0;right:0;z-index:20;margin:0;max-width:none;width:100%;display:flex;justify-content:center;align-items:center;gap:1.25rem;padding:.7rem max(1rem,env(safe-area-inset-right)) calc(.7rem + env(safe-area-inset-bottom)) max(1rem,env(safe-area-inset-left));background:#f7faf4f7;border-top:1px solid #a9c3b7;box-shadow:0 -5px 20px #193e3918}
+#navigation .page-controls{display:grid;grid-template-columns:minmax(7rem,10rem) minmax(10rem,14rem) minmax(7rem,10rem);gap:.75rem;flex-wrap:nowrap;align-items:stretch}
+#navigation .page-controls button{min-height:56px;font-size:1.25rem;padding:.45rem .8rem}
+#page-overview{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.45;background:#e5eee6;border-color:#aac6b5}
+#page-overview #position{font-size:1.2rem;min-width:0;font-weight:700}
+#page-overview .overview-label{font-size:1rem;min-width:0;font-weight:500}
+#navigation .motion-controls{display:flex;gap:.6rem}
+#navigation .motion-controls button{font-size:1.05rem;min-height:48px;padding:.55rem .7rem}
+body.in-lesson .underbar{padding:.8rem 1rem;max-width:1400px;margin:auto}
+#pages{width:min(1050px,calc(100% - 2rem));max-width:1050px;max-height:90dvh;padding:1.4rem;border-radius:1rem;border:1px solid #a9c3b7;background:#fcf8ed;color:#153c39}
+#pages::backdrop{background:#102e2acc}
+#pages .dialog-head{position:sticky;top:-1.4rem;background:#fcf8ed;z-index:1;padding:.3rem 0 .7rem;gap:.8rem}
+#pages h2{font-size:1.8rem;line-height:1.5}
+#pages-intro{font-size:1.2rem;line-height:1.7;margin:.5rem 0 1.2rem}
+#pages-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
+.page-thumbnail{padding:.7rem;display:flex;flex-direction:column;align-items:stretch;text-align:left;background:#fffef8;gap:.45rem;min-width:0;border:2px solid #c2d0c1}
+.page-thumbnail[aria-current=page]{border-color:#087f80;box-shadow:0 0 0 2px #087f8025;background:#edf4e9}
+.page-thumbnail>strong{font-size:1.3rem;line-height:1.55}
+.page-thumbnail-number{font-size:1rem;line-height:1.6;color:#426759}
+.page-preview{aspect-ratio:16/9;display:grid;grid-template-columns:1fr 1fr;overflow:hidden;border:1px solid #d1d8c9;background:#f8f3e8;border-radius:.3rem;pointer-events:none}
+.preview-copy{padding:.6rem .4rem;display:flex;flex-direction:column;gap:.4rem;overflow:hidden}
+.preview-copy b{font-size:12px;line-height:1.5;font-weight:700}
+.preview-copy>span{font-size:12px;line-height:1.5;max-height:3em;overflow:hidden;color:#4e6a60}
+.preview-art{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10%;background:#e4eddb;overflow:hidden;padding:10%}
+.preview-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.28}
+.preview-art i{position:relative;display:block;width:100%;height:13%;background:#fffdf6;border-left:3px solid #087f80}
+.preview-art>span{position:relative;background:#fffdf6e8;font-size:12px;padding:.2rem;line-height:1.5}
+@media(max-width:900px){#navigation{gap:.6rem}#navigation .page-controls{grid-template-columns:minmax(6rem,8rem) minmax(8rem,10rem) minmax(6rem,8rem);gap:.5rem}#navigation .motion-controls{gap:.4rem}#navigation .motion-controls button{font-size:1rem;padding:.5rem}}
+@media(max-width:650px){
+ #navigation{flex-direction:column;gap:.45rem;padding:.5rem max(.7rem,env(safe-area-inset-right)) calc(.5rem + env(safe-area-inset-bottom)) max(.7rem,env(safe-area-inset-left))}
+ #navigation .page-controls{width:100%;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr);gap:.5rem}
+ #navigation .page-controls button{min-height:58px;font-size:1.2rem;padding:.35rem .25rem}
+ #page-overview #position{font-size:1.1rem}#page-overview .overview-label{font-size:.95rem}
+ #navigation .motion-controls{gap:.65rem}#navigation .motion-controls button{font-size:1rem;min-height:44px;padding:.4rem .8rem}
+ #pages{width:calc(100% - 1rem);max-height:92dvh;padding:.9rem}
+ #pages .dialog-head{top:-.9rem;align-items:flex-start}
+ #pages h2{font-size:1.4rem}#pages #close-pages{font-size:1.1rem;min-height:44px;padding:.4rem .6rem}
+ #pages-intro{font-size:1.1rem}#pages-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
+ .page-thumbnail{padding:.45rem;gap:.35rem}.page-thumbnail>strong{font-size:1.15rem}.page-thumbnail-number{font-size:1rem}
+ .preview-copy{padding:.3rem}.preview-copy>span{display:none}.preview-art{padding:12%}.preview-art i{height:15%}.preview-art>span{font-size:12px}
+}
