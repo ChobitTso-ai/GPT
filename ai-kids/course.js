@@ -1,12 +1,12 @@
 /** © 2026 Tso KY - All Rights Reserved
- * Protected against reverse engineering and unauthorized modification · v1.5
+ * Protected against reverse engineering and unauthorized modification · v1.5.1
  * 八堂親子動態課程，原教材順序與三段v2.0影片。
  */
-import {createPresentationNavigation} from './presentation-nav.js?v=1.5';
-import {pptStudents} from './ppt-student.js?v=1.5';
-import {pptGuidance} from './ppt-guidance.js?v=1.5';
-import {curriculum} from './curriculum.js?v=1.5';
-import {animateGameFeedback} from './teaching-motion.js?v=1.5';
+import {createPresentationNavigation} from './presentation-nav.js?v=1.5.1';
+import {pptStudents} from './ppt-student.js?v=1.5.1';
+import {pptGuidance} from './ppt-guidance.js?v=1.5.1';
+import {curriculum} from './curriculum.js?v=1.5.1';
+import {animateGameFeedback} from './teaching-motion.js?v=1.5.1';
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const slide=$('#slide'),next=$('#next'),prev=$('#prev'),replay=$('#replay'),pause=$('#pause'),notes=$('#notes');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
@@ -52,6 +52,7 @@ function bindVideo(){const v=$('#lesson-video'),spec=curriculum.lessons[lesson].
  const update=()=>{button.textContent=v.ended?'再看一次':v.paused?(held?'討論後繼續播放':'播放影片'):'暫停影片';pause.disabled=v.paused;pause.textContent='暫停動作';replay.disabled=false;};
  const checkpointAt=spec.pause+0.5;
  const checkpoint=()=>{if(!held&&v.currentTime>=checkpointAt&&!v.ended){held=true;v.pause();if(v.currentTime>checkpointAt+.5)v.currentTime=checkpointAt;status.classList.add('checkpoint');status.textContent='停下討論：'+spec.question+' 先各自想，再一起說理由。';update();}};
+ v.addEventListener('seeking',()=>{if(v.currentTime<checkpointAt-.5){held=false;status.classList.remove('checkpoint');status.textContent='已倒回影片，提問卡清楚顯示時會再次停下。';update();}});
  v.addEventListener('timeupdate',checkpoint);v.addEventListener('play',update);v.addEventListener('pause',update);v.addEventListener('ended',()=>{status.classList.remove('checkpoint');status.textContent='影片結束。'+spec.warmup;update();});
  v.addEventListener('error',()=>{status.classList.add('video-error');status.textContent='影片暫時無法載入，可重整再試，或開帶課提示使用紙卡備案。';});
  button.addEventListener('click',()=>{if(v.ended){held=false;v.currentTime=0;}if(v.paused){status.classList.remove('checkpoint');play();}else v.pause();});
@@ -62,7 +63,7 @@ function gameHTML(){return `<div class="game-demo ${gameWon?'open':''}"><p class
 function bindGame(){const refresh=()=>{const old=$('.game-demo'),wasWon=old.classList.contains('open'),previousStars=Number.parseInt(old.querySelector('.star-display').getAttribute('aria-label'),10);old.outerHTML=gameHTML();bindGame();animateGameFeedback($('.game-demo'),{stars:gameStars,previousStars,won:gameWon,wasWon,reduce:reduce.matches,onAnimations:trackAnimations});};$('#explore')?.addEventListener('click',()=>{gameStars=Math.min(3,gameStars+1);gameMessage='現在有'+gameStars+'顆星。你預期開門會發生什麼？';refresh();});$('#open-door')?.addEventListener('click',()=>{gameWon=gameStars>=(gameBug?2:3);gameMessage=gameWon?(gameBug&&gameStars===2?'教學模擬：只有兩顆，卻過關了。哪條規則沒做到？':'過關！探索與開門已鎖定。'):'還需要星星，現在不能過關。';refresh();});$('#reset-game')?.addEventListener('click',()=>{gameStars=0;gameWon=false;gameMessage='已回到零顆，門關閉，可以重新探索。';refresh();});document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{gameBug=b.dataset.mode==='bug';gameStars=0;gameWon=false;gameMessage=gameBug?'這是刻意準備的錯誤情境，先照原規則測試。':'依三顆星的規則，重做剛才的測試。';refresh();}));}
 function render(){
  stop();updateRoute();$('#navigation').hidden=lesson===null;$('#teacher').hidden=lesson===null;$('#contents').hidden=lesson===null;
- if(lesson===null){slide.innerHTML=`<section class="curriculum"><div class="course-welcome"><p class="menu-lead">八堂親子動態課程</p><h1>AI 遊戲實驗室</h1><p class="lead">打造自己的遊戲，<br>也學會保護作品與帳號。</p><p class="small">每堂20～30分鐘，由家長陪同。<br>準備紙筆，先各自想，再一起說。</p><p class="small">第03、06、07堂附原課程影片，可直接在課堂中播放。</p></div><ol class="lesson-list">${curriculum.lessons.map((l,i)=>`<li><button class="lesson-entry" data-lesson="${i}"><span class="number">${String(l.id).padStart(2,'0')}</span><span><strong>${esc(l.title)}</strong><small>${esc(l.question)}</small></span><span class="media-label">${l.video?'附影片':allSlides[i].length+'頁'}</span></button></li>`).join('')}</ol></section>`;document.querySelectorAll('[data-lesson]').forEach(b=>b.addEventListener('click',()=>openLesson(Number(b.dataset.lesson))));navigationUI.update(null);document.title='AI 遊戲實驗室｜八堂動態課程 v1.5';return;}
+ if(lesson===null){slide.innerHTML=`<section class="curriculum"><div class="course-welcome"><p class="menu-lead">八堂親子動態課程</p><h1>AI 遊戲實驗室</h1><p class="lead">打造自己的遊戲，<br>也學會保護作品與帳號。</p><p class="small">每堂20～30分鐘，由家長陪同。<br>準備紙筆，先各自想，再一起說。</p><p class="small">第03、06、07堂附原課程影片，可直接在課堂中播放。</p></div><ol class="lesson-list">${curriculum.lessons.map((l,i)=>`<li><button class="lesson-entry" data-lesson="${i}"><span class="number">${String(l.id).padStart(2,'0')}</span><span><strong>${esc(l.title)}</strong><small>${esc(l.question)}</small></span><span class="media-label">${l.video?'附影片':allSlides[i].length+'頁'}</span></button></li>`).join('')}</ol></section>`;document.querySelectorAll('[data-lesson]').forEach(b=>b.addEventListener('click',()=>openLesson(Number(b.dataset.lesson))));navigationUI.update(null);document.title='AI 遊戲實驗室｜八堂動態課程 v1.5.1';return;}
  const faithfulPages=new Set(['1/5','1/9','3/5','3/6','7/2','7/5','7/6']);
  const original=pptStudents[lesson][page],l=curriculum.lessons[lesson],s=current(),isVideo=hasVideo(),clock=lesson===0?firstClocks[page]:clocks[s.stage],stage=s.kind==='stage'?stageNames[s.stage]:s.kind==='picture'?'看圖找差別':'親子開場';
  let left=eyebrow(stage)+`<h1>${esc(s.title)}</h1>`,right='',after='';
@@ -88,7 +89,7 @@ function render(){
  if(sourceFaithful){if(isVideo||s.stage===4)after=`<div class="source-activity">${right}</div>`;right='';}
  left+=`<p class="lesson-clock">${sourceFaithful?esc(original.clock):'25分鐘帶課版 · '+esc(clock)+(lesson===0&&page<3?'':' 分鐘')}</p>`;
  slide.innerHTML=`<section class="slide ${sourceFaithful?'ppt-source-page':''} ${s.kind==='picture'?'picture-slide':''} ${s.kind==='history'?'history-lines':''}" data-lesson="${l.id}" data-page="${page+1}" data-stage="${s.stage??s.kind}"><div class="copy">${left}</div><div class="scene-wrap">${right}</div></section>${after}`;
- $('#position').textContent=`${page+1} / ${allSlides[lesson].length} 頁`;$('#version').textContent='第'+String(l.id).padStart(2,'0')+'堂 · 八堂親子課程 v1.5';
+ $('#position').textContent=`${page+1} / ${allSlides[lesson].length} 頁`;$('#version').textContent='第'+String(l.id).padStart(2,'0')+'堂 · 八堂親子課程 v1.5.1';
  prev.disabled=page===0;
  next.textContent=page<allSlides[lesson].length-1?'下一頁':lesson<7?'開始下一堂':'回八堂目錄';next.disabled=false;
  navigationUI.update({lesson,page,slides:allSlides[lesson],title:l.title,videoStage:l.video?l.video.stage-1:null});
@@ -97,7 +98,7 @@ function render(){
  // 原圖保持靜止；鑰匙與開門的動作只由實際操作觸發。
  bindCards();bindGame();document.querySelectorAll('[data-quadrant]').forEach(b=>b.addEventListener('click',()=>{step=Number(b.dataset.quadrant);render();}));
  $('#open-prompt')?.addEventListener('click',()=>showNotes('prompt'));$('#narration')?.addEventListener('click',()=>showNotes('narration'));$('#transfer-reveal')?.addEventListener('click',()=>{transferAnswer=!transferAnswer;render();});
- document.title='第'+l.id+'堂 '+s.title+'｜AI遊戲實驗室 v1.5';
+ document.title='第'+l.id+'堂 '+s.title+'｜AI遊戲實驗室 v1.5.1';
 }
 function bindCards(){document.querySelectorAll('[data-choice]').forEach(b=>b.addEventListener('click',()=>{const value=b.dataset.choice;if(lesson===0){const selected=Array.isArray(cardChoice)?cardChoice:[];cardChoice=selected.includes(value)?selected.filter(x=>x!==value):[...selected,value];}else cardChoice=value;render();[...document.querySelectorAll('[data-choice]')].find(x=>x.dataset.choice===value)?.focus();}));$('#card-reveal')?.addEventListener('click',()=>{cardAnswer=!cardAnswer;render();});$('#card-next')?.addEventListener('click',()=>{card=Math.min(2,card+1);cardChoice='';cardAnswer=false;render();});}
 function dialogOpen(){return !!document.querySelector('dialog[open]');}
