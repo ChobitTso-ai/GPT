@@ -1,16 +1,16 @@
 /**
  * © 2026 Tso KY - All Rights Reserved
  * Protected against reverse engineering and unauthorized modification
- * 知識冒險島 v1.1：角色、建築與清單共用同一份入口資料。
+ * 知識冒險島 v1.2：角色、建築與清單共用同一份入口資料。
  */
 import { courseLinks } from './course-links.js';
-const VERSION = 'v1.1';
+const VERSION = 'v1.2';
 const places = [
-  { id: 'history', name: '歷史館', icon: '🏯', short: '翻開歷史，遇見不同時代', description: '走進古老的故事，看看不同時代的人怎麼生活、發明與改變世界。', course: '穿越中國帝制時代', detail: '互動古書、朝代探索與軍事百科，將從這裡進入。', tint: '#f9e3cc', x: -6, z: 1, color: 0xc96845, kind: 'history' },
-  { id: 'science', name: '科學工坊', icon: '🔬', short: '動手試試，找到為什麼', description: '從一個小問題開始，透過觀察、實驗與比較，發現生活中的科學。', course: '自然與科學探索', detail: '未來放入實驗活動、自然知識與互動模擬。', tint: '#dfedfa', x: 1, z: -6, color: 0x668fbd, kind: 'science' },
-  { id: 'ai', name: 'AI研究所', icon: '🤖', short: '認識AI，也學會保護自己', description: '認識人工智慧能做什麼，練習提問、查證與辨認網路中的可疑訊息。', course: 'AI與防詐課程', detail: '未來從這裡跟著課程，一步一步學習與練習。', tint: '#dcefe8', x: -1, z: 6, color: 0x64a79d, kind: 'ai' },
-  { id: 'world', name: '探險港口', icon: '🧭', short: '帶著好奇心，認識世界', description: '看看遠方的地形、動物、城市與文化，從小島出發認識更大的世界。', course: '世界地理與文化', detail: '未來放入地理探索、旅遊課程與文化故事。', tint: '#e3edf8', x: 6, z: -1, color: 0x537da9, kind: 'world' },
-  { id: 'reading', name: '閱讀樹屋', icon: '📚', short: '找一個故事，慢慢看', description: '爬上安靜的小樹屋，讀故事、找知識，留下今天新發現的事。', course: '故事與生活知識', detail: '未來放入適合孩子閱讀的故事與知識文章。', tint: '#e9edce', x: 5, z: 5, color: 0x9e754c, kind: 'reading' },
+  { id: 'history', name: '歷史館', icon: '🏯', short: '翻古書、看地圖，走進歷史', description: '翻開中國歷史冒險書，跟著朝代故事、歷史地圖與軍事百科，認識不同時代。', course: '中國歷史互動書', detail: '從秦朝出發探索21個時代，翻閱故事、查看地圖，認識軍事與裝備。', features: ['互動古書', '歷史地圖', '軍事百科'], tint: '#f9e3cc', x: -6, z: 1, color: 0xc96845, kind: 'history' },
+  { id: 'science', name: '科學工坊', icon: '🔬', short: '動手試試，找到為什麼', description: '從生活中的小問題開始，用觀察、實驗與比較發現科學。', course: '自然與科學探索', detail: '科學活動與自然探索課程準備中，準備好再一起動手試試。', tint: '#dfedfa', x: 1, z: -6, color: 0x668fbd, kind: 'science' },
+  { id: 'ai', name: 'AI研究所', icon: '🤖', short: '八堂課，學用AI也學保護自己', description: '和家長一起打造自己的遊戲，練習說清楚願望、查證答案、測試作品，也學會保護帳號。', course: 'AI遊戲實驗室｜八堂動態課程', detail: '八堂親子課程，搭配動畫、互動練習與三段課堂影片；每堂約20～30分鐘，由家長陪同。', features: ['8堂課', '動態簡報', '3段影片'], tint: '#dcefe8', x: -1, z: 6, color: 0x64a79d, kind: 'ai' },
+  { id: 'world', name: '探險港口', icon: '🧭', short: '澳洲旅行遊戲，準備出發', description: '跟著澳洲旅行，認識景點、動物與沿途的新發現。', course: '澳洲旅行學習遊戲', detail: '澳洲旅行遊戲製作中，準備好再一起出發。', pending: '製作中', tint: '#e3edf8', x: 6, z: -1, color: 0x537da9, kind: 'world' },
+  { id: 'reading', name: '閱讀樹屋', icon: '📚', short: '找一個故事，慢慢看', description: '爬上小樹屋，讀故事、找知識，留下今天的新發現。', course: '故事與生活知識', detail: '故事與生活知識課程準備中，之後一起來找喜歡的故事。', tint: '#e9edce', x: 5, z: 5, color: 0x9e754c, kind: 'reading' },
 ];
 const $ = id => document.getElementById(id);
 const dialog = $('place-dialog');
@@ -23,6 +23,21 @@ const input = new Set();
 let THREE, scene, camera, renderer, character;
 const buildings = [];
 let sceneReady = false;
+
+function courseDestination(id) {
+  if (typeof courseLinks[id] !== 'string' || !courseLinks[id].trim()) return null;
+  try {
+    const destination = new URL(courseLinks[id], document.baseURI);
+    return destination.origin === location.origin ? destination : null;
+  } catch { return null; }
+}
+function courseStatus(place) {
+  const ready = Boolean(courseDestination(place.id));
+  const badge = document.createElement('span');
+  badge.className = 'course-status' + (ready ? ' is-open' : ' is-pending');
+  badge.textContent = ready ? '已開放' : (place.pending || '準備中');
+  return badge;
+}
 
 function openPlace(id) {
   const place = places.find(p => p.id === id);
@@ -38,18 +53,18 @@ function openPlace(id) {
   $('course-card').replaceChildren();
   const title = document.createElement('strong'); title.textContent = place.course;
   const detail = document.createElement('p'); detail.textContent = place.detail;
-  const status = document.createElement('span'); status.className = 'preparing'; status.textContent = '內容準備中';
-  $('course-card').append(title, detail, status);
-  if (typeof courseLinks[id] === 'string') {
-    const destination = new URL(courseLinks[id], document.baseURI);
-    if (destination.origin === location.origin) {
-      const link = document.createElement('a');
-      link.className = 'primary-button course-link';
-      link.href = destination.href;
-      link.textContent = '開始探索';
-      status.remove();
-      $('course-card').append(link);
-    }
+  const status = courseStatus(place);
+  $('course-card').append(status, title, detail);
+  if (place.features) {
+    const features = document.createElement('ul'); features.className = 'course-features';
+    for (const text of place.features) { const item = document.createElement('li'); item.textContent = text; features.append(item); }
+    $('course-card').append(features);
+  }
+  const destination = courseDestination(id);
+  if (destination) {
+    const link = document.createElement('a');
+    link.className = 'primary-button course-link'; link.href = destination.href;
+    link.textContent = '開始探索'; $('course-card').append(link);
   }
   dialog.showModal();
   $('dialog-close').focus();
@@ -69,9 +84,12 @@ for (const place of places) {
   const item = document.createElement('button');
   item.className = 'list-item'; item.dataset.place = place.id; item.style.setProperty('--tint', place.tint);
   const icon = document.createElement('span'); icon.className = 'place-icon'; icon.textContent = place.icon; icon.setAttribute('aria-hidden', 'true');
-  const info = document.createElement('span'); const title = document.createElement('strong'); title.textContent = place.name;
+  const info = document.createElement('span'); info.className = 'list-item-info';
+  const heading = document.createElement('span'); heading.className = 'list-item-heading';
+  const title = document.createElement('strong'); title.textContent = place.name;
+  heading.append(title, courseStatus(place));
   const description = document.createElement('small'); description.textContent = place.short;
-  info.append(title, description); item.append(icon, info); item.addEventListener('click', () => openPlace(place.id));
+  info.append(heading, description); item.append(icon, info); item.addEventListener('click', () => openPlace(place.id));
   $('list-items').append(item);
   const label = document.createElement('button'); label.className = 'place-label'; label.dataset.place = place.id; label.setAttribute('aria-label', '進入' + place.name);
   const symbol = document.createElement('span'); symbol.className = 'pin-symbol'; symbol.textContent = place.icon; symbol.setAttribute('aria-hidden', 'true');
