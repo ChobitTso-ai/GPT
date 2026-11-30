@@ -4,20 +4,22 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#153c39">
   <meta name="description" content="AI遊戲實驗室：八堂親子動態課程，從創作、查證、測試到保護作品與帳號。">
-  <title>AI 遊戲實驗室｜八堂動態課程 v1.2</title>
-  <link rel="stylesheet" href="course.css?v=1.2"><link rel="stylesheet" href="eight-lessons.css?v=1.2">
-  <link rel="stylesheet" href="reading-motion.css?v=1.2.1">
-  <script type="module" src="course.js?v=1.2"></script>
+  <title>AI 遊戲實驗室｜八堂動態課程 v1.3</title>
+  <link rel="stylesheet" href="course.css?v=1.3"><link rel="stylesheet" href="eight-lessons.css?v=1.3">
+  <link rel="stylesheet" href="reading-motion.css?v=1.3">
+  <link rel="stylesheet" href="presentation-nav.css?v=1.3">
+  <script type="module" src="course.js?v=1.3"></script>
 </head>
 <body>
   <!-- © 2026 Tso KY - All Rights Reserved
-       Protected against reverse engineering and unauthorized modification · v1.2 -->
+       Protected against reverse engineering and unauthorized modification · v1.3 -->
   <header class="topbar"><a href="../" class="home">知識冒險島</a><span class="brand">AI 遊戲實驗室</span><button id="contents">八堂目錄</button><button id="teacher" aria-haspopup="dialog">帶課提示</button></header>
   <main id="presentation" aria-label="AI兒童八堂動態課程"><div id="slide"></div></main>
-  <nav id="navigation" class="controls" aria-label="簡報控制"><div class="page-controls"><button id="prev">上一步</button><span id="position"></span></div><div class="motion-controls"><button id="replay" disabled>重播動作</button><button id="pause" disabled>暫停動作</button></div><button id="next" class="primary">下一步</button></nav>
-  <div class="underbar"><span id="help">按方向鍵、空白鍵，或點按鈕推進；影片也有自己的播放控制</span><span id="version">八堂親子課程 v1.2</span></div>
+  <nav id="navigation" class="controls" aria-label="簡報控制"><div class="page-controls"><button id="prev">上一頁</button><button id="page-overview" aria-haspopup="dialog"><span id="position"></span><span class="overview-label">頁面總覽</span></button><button id="next" class="primary">下一頁</button></div><div class="motion-controls"><button id="replay" disabled>重播動作</button><button id="pause" disabled>暫停動作</button></div></nav>
+  <div class="underbar"><span id="help">點畫面兩側或按方向鍵換頁；手機可左右滑，點頁碼開總覽</span><span id="version">八堂親子課程 v1.3</span></div>
   <footer>© 2026 Tso KY - All Rights Reserved<br>Protected against reverse engineering and unauthorized modification</footer>
   <dialog id="notes" aria-labelledby="notes-title"><div class="dialog-head"><h2 id="notes-title">帶課提示</h2><button id="close-notes" autofocus>關閉</button></div><div id="notes-body"></div></dialog>
+  <dialog id="pages" aria-labelledby="pages-title"><div class="dialog-head"><h2 id="pages-title">頁面總覽</h2><button id="close-pages">關閉總覽</button></div><p id="pages-intro"></p><div id="pages-grid"></div></dialog>
   <noscript>請啟用JavaScript以開啟課程與影片。</noscript>
 </body>
 </html>

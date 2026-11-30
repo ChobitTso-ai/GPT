@@ -1,9 +1,10 @@
 /** © 2026 Tso KY - All Rights Reserved
- * Protected against reverse engineering and unauthorized modification · v1.2
+ * Protected against reverse engineering and unauthorized modification · v1.3
  * 八堂親子動態課程，原教材順序與三段v2.0影片。
  */
-import {curriculum} from './curriculum.js?v=1.2';
-import {teachingScene,animateTeachingUI,animateGameFeedback} from './teaching-motion.js?v=1.2';
+import {createPresentationNavigation} from './presentation-nav.js?v=1.3';
+import {curriculum} from './curriculum.js?v=1.3';
+import {teachingScene,animateTeachingUI,animateGameFeedback} from './teaching-motion.js?v=1.3';
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const slide=$('#slide'),next=$('#next'),prev=$('#prev'),replay=$('#replay'),pause=$('#pause'),notes=$('#notes');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
@@ -26,7 +27,7 @@ function resetPage(){step=1;card=0;cardChoice='';cardAnswer=false;transferAnswer
 function openLesson(id,p=0){stop();lesson=id;page=Math.max(0,Math.min(p,allSlides[id].length-1));resetPage();render();window.scrollTo({top:0,behavior:'instant'});}
 function menu(){stop();lesson=null;render();window.scrollTo({top:0,behavior:'instant'});}
 function eyebrow(text){return `<p class="eyebrow">第 ${String(lesson+1).padStart(2,'0')} 堂 · ${esc(text)}</p>`;}
-function visibleLines(lines){const count=hasVideo()||current()?.stage===2?lines.length:step;return lines.slice(0,count).map((x,i)=>`<p class="reveal-line ${i===count-1?'current':''}">${esc(x)}</p>`).join('');}
+function visibleLines(lines){return lines.map((x,i)=>`<p class="reveal-line ${i===lines.length-1?'current':''}">${esc(x)}</p>`).join('');}
 function art(caption='',scam=false){return `<div class="teaching-panel">${caption?`<p class="scene-original-question">${esc(caption)}</p>`:''}${teachingScene({lesson,kind:current()?.kind})}</div>`;}
 function trackAnimations(animations){const t=token;motion=motion.filter(a=>a.playState!=='finished'&&a.playState!=='idle'&&a.effect?.target?.isConnected);motion.push(...animations);replay.disabled=false;pause.disabled=false;paused=false;pause.textContent='暫停動作';Promise.all(animations.map(a=>a.finished)).then(()=>{if(t===token&&motion.every(a=>a.playState==='finished'||a.playState==='idle')){pause.disabled=true;paused=false;pause.textContent='暫停動作';}}).catch(()=>{});}
 function world(color='blue',think=false){return `<div class="world" aria-label="方塊校園的北門與南門"><span class="world-status" id="world-status">先找規則，再下結論</span><img class="door north" src="assets/door.webp" alt="北門"><img class="door south" src="assets/door.webp" alt="南門"><span class="door-label north-label">北門</span><span class="door-label south-label">南門</span><img class="robot" src="assets/${think?'robot-think':'robot'}.webp" alt="方塊軍師"><img class="key" src="assets/key-${color}.webp" alt="${color==='blue'?'藍':'紅'}鑰匙"></div>`;}
@@ -59,7 +60,7 @@ function gameHTML(){return `<div class="game-demo ${gameWon?'open':''}"><p class
 function bindGame(){const refresh=()=>{const old=$('.game-demo'),wasWon=old.classList.contains('open'),previousStars=Number.parseInt(old.querySelector('.star-display').getAttribute('aria-label'),10);old.outerHTML=gameHTML();bindGame();animateGameFeedback($('.game-demo'),{stars:gameStars,previousStars,won:gameWon,wasWon,reduce:reduce.matches,onAnimations:trackAnimations});};$('#explore')?.addEventListener('click',()=>{gameStars=Math.min(3,gameStars+1);gameMessage='現在有'+gameStars+'顆星。你預期開門會發生什麼？';refresh();});$('#open-door')?.addEventListener('click',()=>{gameWon=gameStars>=(gameBug?2:3);gameMessage=gameWon?(gameBug&&gameStars===2?'教學模擬：只有兩顆，卻過關了。哪條規則沒做到？':'過關！探索與開門已鎖定。'):'還需要星星，現在不能過關。';refresh();});$('#reset-game')?.addEventListener('click',()=>{gameStars=0;gameWon=false;gameMessage='已回到零顆，門關閉，可以重新探索。';refresh();});document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{gameBug=b.dataset.mode==='bug';gameStars=0;gameWon=false;gameMessage=gameBug?'這是刻意準備的錯誤情境，先照原規則測試。':'依三顆星的規則，重做剛才的測試。';refresh();}));}
 function render(){
  stop();updateRoute();$('#navigation').hidden=lesson===null;$('#teacher').hidden=lesson===null;$('#contents').hidden=lesson===null;
- if(lesson===null){slide.innerHTML=`<section class="curriculum"><div class="course-welcome"><p class="menu-lead">八堂親子動態課程</p><h1>AI 遊戲實驗室</h1><p class="lead">打造自己的遊戲，<br>也學會保護作品與帳號。</p><p class="small">每堂20～30分鐘，由家長陪同。<br>準備紙筆，先各自想，再一起說。</p><p class="small">第03、06、07堂附原課程影片，可直接在課堂中播放。</p></div><ol class="lesson-list">${curriculum.lessons.map((l,i)=>`<li><button class="lesson-entry" data-lesson="${i}"><span class="number">${String(l.id).padStart(2,'0')}</span><span><strong>${esc(l.title)}</strong><small>${esc(l.question)}</small></span><span class="media-label">${l.video?'附影片':allSlides[i].length+'頁'}</span></button></li>`).join('')}</ol></section>`;document.querySelectorAll('[data-lesson]').forEach(b=>b.addEventListener('click',()=>openLesson(Number(b.dataset.lesson))));document.title='AI 遊戲實驗室｜八堂動態課程 v1.2';return;}
+ if(lesson===null){slide.innerHTML=`<section class="curriculum"><div class="course-welcome"><p class="menu-lead">八堂親子動態課程</p><h1>AI 遊戲實驗室</h1><p class="lead">打造自己的遊戲，<br>也學會保護作品與帳號。</p><p class="small">每堂20～30分鐘，由家長陪同。<br>準備紙筆，先各自想，再一起說。</p><p class="small">第03、06、07堂附原課程影片，可直接在課堂中播放。</p></div><ol class="lesson-list">${curriculum.lessons.map((l,i)=>`<li><button class="lesson-entry" data-lesson="${i}"><span class="number">${String(l.id).padStart(2,'0')}</span><span><strong>${esc(l.title)}</strong><small>${esc(l.question)}</small></span><span class="media-label">${l.video?'附影片':allSlides[i].length+'頁'}</span></button></li>`).join('')}</ol></section>`;document.querySelectorAll('[data-lesson]').forEach(b=>b.addEventListener('click',()=>openLesson(Number(b.dataset.lesson))));navigationUI.update(null);document.title='AI 遊戲實驗室｜八堂動態課程 v1.3';return;}
  const l=curriculum.lessons[lesson],s=current(),isVideo=hasVideo(),clock=lesson===0?firstClocks[page]:clocks[s.stage],stage=s.kind==='stage'?stageNames[s.stage]:s.kind==='picture'?'看圖找差別':'親子開場';
  let left=eyebrow(stage)+`<h1>${esc(s.title)}</h1>`,right='',after='';
  if(s.kind==='picture'){
@@ -82,22 +83,24 @@ function render(){
  }
  left+=`<p class="lesson-clock">25分鐘帶課版 · ${esc(clock)}${lesson===0&&page<3?'':' 分鐘'}</p>`;
  slide.innerHTML=`<section class="slide ${s.kind==='picture'?'picture-slide':''} ${s.kind==='history'?'history-lines':''}" data-lesson="${l.id}" data-page="${page+1}" data-stage="${s.stage??s.kind}"><div class="copy">${left}</div><div class="scene-wrap">${right}</div></section>${after}`;
- $('#position').textContent=`${page+1} / ${allSlides[lesson].length} 頁`;$('#version').textContent='第'+String(l.id).padStart(2,'0')+'堂 · 八堂親子課程 v1.2';
- prev.disabled=page===0&&step===1;
- const max=maxStep();next.textContent=step<max?(s.kind==='picture'?'看下一格':'下一步'):page<allSlides[lesson].length-1?'下一頁':lesson<7?'開始下一堂':'回八堂目錄';next.disabled=false;
+ $('#position').textContent=`${page+1} / ${allSlides[lesson].length} 頁`;$('#version').textContent='第'+String(l.id).padStart(2,'0')+'堂 · 八堂親子課程 v1.3';
+ prev.disabled=page===0;
+ next.textContent=page<allSlides[lesson].length-1?'下一頁':lesson<7?'開始下一堂':'回八堂目錄';next.disabled=false;
+ navigationUI.update({lesson,page,slides:allSlides[lesson],title:l.title,videoStage:l.video?l.video.stage-1:null});
  if(isVideo)bindVideo();else if(lesson===2&&s.stage===2&&cardAnswer&&card<2)keyMotion('north',card===1);else if(lesson===2&&s.stage===2&&card===2)$('#world-status').textContent='鑰匙的位置：規則沒有提供';
  if(!reduce.matches){const el=$('.copy'),a=el.animate([{transform:'translateY(6px)'},{transform:'translateY(0)'}],{duration:280});motion.push(a);}
  animateTeachingUI(slide,{reduce:reduce.matches,onAnimations:trackAnimations});
  bindCards();bindGame();document.querySelectorAll('[data-quadrant]').forEach(b=>b.addEventListener('click',()=>{step=Number(b.dataset.quadrant);render();}));
  $('#open-prompt')?.addEventListener('click',()=>showNotes('prompt'));$('#narration')?.addEventListener('click',()=>showNotes('narration'));$('#transfer-reveal')?.addEventListener('click',()=>{transferAnswer=!transferAnswer;render();});
- document.title='第'+l.id+'堂 '+s.title+'｜AI遊戲實驗室 v1.2';
+ document.title='第'+l.id+'堂 '+s.title+'｜AI遊戲實驗室 v1.3';
 }
 function bindCards(){document.querySelectorAll('[data-choice]').forEach(b=>b.addEventListener('click',()=>{const value=b.dataset.choice;if(lesson===0){const selected=Array.isArray(cardChoice)?cardChoice:[];cardChoice=selected.includes(value)?selected.filter(x=>x!==value):[...selected,value];}else cardChoice=value;render();[...document.querySelectorAll('[data-choice]')].find(x=>x.dataset.choice===value)?.focus();}));$('#card-reveal')?.addEventListener('click',()=>{cardAnswer=!cardAnswer;render();});$('#card-next')?.addEventListener('click',()=>{card=Math.min(2,card+1);cardChoice='';cardAnswer=false;render();});}
-function maxStep(){const s=current();if(!s)return 1;if(s.kind==='picture')return 4;if(hasVideo()||s.stage===2)return 1;return s.lines.length;}
-function forward(){if(notes.open||lesson===null)return;if(step<maxStep()){step++;render();}else if(page<allSlides[lesson].length-1){page++;resetPage();render();window.scrollTo({top:0,behavior:'instant'});}else if(lesson<7)openLesson(lesson+1);else menu();}
-function back(){if(notes.open||lesson===null)return;if(step>1){step--;render();}else if(page>0){page--;resetPage();step=maxStep();render();window.scrollTo({top:0,behavior:'instant'});}}
+function dialogOpen(){return !!document.querySelector('dialog[open]');}
+function forward(){if(dialogOpen()||lesson===null)return;if(page<allSlides[lesson].length-1){page++;resetPage();render();window.scrollTo({top:0,behavior:'instant'});}else if(lesson<7)openLesson(lesson+1);else menu();}
+function back(){if(dialogOpen()||lesson===null||page===0)return;page--;resetPage();render();window.scrollTo({top:0,behavior:'instant'});}
+function pauseForDialog(){const v=$('#lesson-video');if(v)v.pause();if(!v&&!pause.disabled&&!paused){paused=true;motion.filter(a=>a.playState==='running').forEach(a=>a.pause());pause.textContent='繼續動作';}}
 function showNotes(mode='guide'){
- if(lesson===null)return;const l=curriculum.lessons[lesson],s=current();const v=$('#lesson-video');if(v)v.pause();if(!v&&!pause.disabled&&!paused){paused=true;motion.filter(a=>a.playState==='running').forEach(a=>a.pause());pause.textContent='繼續動作';}
+ if(lesson===null)return;const l=curriculum.lessons[lesson],s=current();pauseForDialog();
  const para=(title,text)=>`<h3>${title}</h3><p>${esc(text)}</p>`;
  let body='';
  if(mode==='prompt'){body='<p>由家長檢視後，複製到自己使用的AI服務。只用虛構資料；本站不會代為送出。</p><textarea class="prompt-text" readonly aria-label="本堂完整提示詞">'+esc(l.prompt)+'</textarea><div class="notes-prompt-actions"><button id="copy-prompt">複製提示詞</button><span id="copy-status" class="copy-notice" role="status"></span></div>'+para('操作帶法',l.practice)+para('等待或設備備案',l.backup);}
@@ -116,6 +119,7 @@ function showNotes(mode='guide'){
 }
 next.addEventListener('click',forward);prev.addEventListener('click',back);$('#contents').addEventListener('click',menu);$('#teacher').addEventListener('click',()=>showNotes());$('#close-notes').addEventListener('click',()=>notes.close());
 replay.addEventListener('click',()=>{const v=$('#lesson-video');if(v)v._restart();else render();});pause.addEventListener('click',()=>{const v=$('#lesson-video');if(v){v.pause();return;}paused=!paused;motion.filter(a=>a.playState!=='finished').forEach(a=>paused?a.pause():a.play());pause.textContent=paused?'繼續動作':'暫停動作';});
-document.addEventListener('keydown',e=>{if(notes.open||e.altKey||e.ctrlKey||e.metaKey||e.target.closest('video,input,textarea,select'))return;if(e.key===' '&&e.target.closest('button,a'))return;if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();forward();}if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();back();}});
+document.addEventListener('keydown',e=>{if(dialogOpen()||e.altKey||e.ctrlKey||e.metaKey||e.target.closest('video,input,textarea,select'))return;if(e.key===' '&&e.target.closest('button,a'))return;if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();forward();}if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();back();}});
 function readRoute(){const m=location.hash.match(/^#([1-8])\/(\d+)$/);if(m)openLesson(Number(m[1])-1,Number(m[2])-1);else menu();}
+const navigationUI=createPresentationNavigation({goPage:p=>openLesson(lesson,p),forward,back,onOverviewOpen:pauseForDialog});
 window.addEventListener('hashchange',readRoute);reduce.addEventListener('change',render);readRoute();
