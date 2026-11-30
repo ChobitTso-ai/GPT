@@ -1,6 +1,6 @@
 /* © 2026 Tso KY - All Rights Reserved
 Protected against reverse engineering and unauthorized modification
-知識冒險島 v1.1 */
+知識冒險島 v1.2 */
 :root{font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif;color:#24413a;background:#a9e0e5;font-size:16px;--ink:#24413a;--green:#336b50;--paper:#fffdf4;--line:#d9e3cc;--yellow:#f2c15b}
 *{box-sizing:border-box}body{margin:0;overflow:hidden}button,a{-webkit-tap-highlight-color:transparent}button{font:inherit;cursor:pointer;touch-action:manipulation}button:focus-visible,a:focus-visible{outline:3px solid #a24d27;outline-offset:4px}button{border:0}button[hidden],[hidden]{display:none!important}
 .topbar{height:88px;position:absolute;inset:0 0 auto;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:0 36px;background:linear-gradient(#fffdf4f5,#fffdf4c9);border-bottom:1px solid #ffffff9c;box-shadow:0 5px 20px #37696b08}
@@ -33,3 +33,13 @@ dialog{width:min(500px,calc(100% - 32px));padding:27px;border:2px solid white;bo
 .place-label.near .pin-symbol{background:#ffe29a;box-shadow:0 0 0 3px #fff6d777}
 .rotating .pin-name{opacity:0!important}
 @media(max-width:700px){.map-toolbar{top:87px;left:16px;right:16px;gap:8px}.map-toolbar p{font-size:14px;max-width:calc(100% - 104px);line-height:1.5}#view-reset{font-size:14px;padding:8px 12px}}
+
+/* v1.2：課程狀態只顯示在清單與介紹，不增加地圖上的遮擋。 */
+.list-item-info{display:block;min-width:0;flex:1}
+.list-item-heading{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.course-status{display:inline-block;flex-shrink:0;padding:3px 7px;border-radius:7px;font-size:14px;line-height:1.5;font-weight:600}
+.course-status.is-open{color:#315b3d;background:#e2efdc}
+.course-status.is-pending{color:#6b6b53;background:#f0eee2}
+.course-card>.course-status{margin-bottom:12px}
+.course-features{display:flex;gap:8px;flex-wrap:wrap;list-style:none;margin:14px 0 0;padding:0}
+.course-features li{font-size:14px;line-height:1.5;color:#49624f;background:#f1f5e9;padding:5px 9px;border-radius:8px}
