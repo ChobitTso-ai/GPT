@@ -1,12 +1,12 @@
 /** © 2026 Tso KY - All Rights Reserved
- * Protected against reverse engineering and unauthorized modification · v1.4
+ * Protected against reverse engineering and unauthorized modification · v1.5
  * 八堂親子動態課程，原教材順序與三段v2.0影片。
  */
-import {createPresentationNavigation} from './presentation-nav.js?v=1.4';
-import {pptStudents} from './ppt-student.js?v=1.4';
-import {pptGuidance} from './ppt-guidance.js?v=1.4';
-import {curriculum} from './curriculum.js?v=1.4';
-import {animateGameFeedback} from './teaching-motion.js?v=1.4';
+import {createPresentationNavigation} from './presentation-nav.js?v=1.5';
+import {pptStudents} from './ppt-student.js?v=1.5';
+import {pptGuidance} from './ppt-guidance.js?v=1.5';
+import {curriculum} from './curriculum.js?v=1.5';
+import {animateGameFeedback} from './teaching-motion.js?v=1.5';
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const slide=$('#slide'),next=$('#next'),prev=$('#prev'),replay=$('#replay'),pause=$('#pause'),notes=$('#notes');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
@@ -62,7 +62,8 @@ function gameHTML(){return `<div class="game-demo ${gameWon?'open':''}"><p class
 function bindGame(){const refresh=()=>{const old=$('.game-demo'),wasWon=old.classList.contains('open'),previousStars=Number.parseInt(old.querySelector('.star-display').getAttribute('aria-label'),10);old.outerHTML=gameHTML();bindGame();animateGameFeedback($('.game-demo'),{stars:gameStars,previousStars,won:gameWon,wasWon,reduce:reduce.matches,onAnimations:trackAnimations});};$('#explore')?.addEventListener('click',()=>{gameStars=Math.min(3,gameStars+1);gameMessage='現在有'+gameStars+'顆星。你預期開門會發生什麼？';refresh();});$('#open-door')?.addEventListener('click',()=>{gameWon=gameStars>=(gameBug?2:3);gameMessage=gameWon?(gameBug&&gameStars===2?'教學模擬：只有兩顆，卻過關了。哪條規則沒做到？':'過關！探索與開門已鎖定。'):'還需要星星，現在不能過關。';refresh();});$('#reset-game')?.addEventListener('click',()=>{gameStars=0;gameWon=false;gameMessage='已回到零顆，門關閉，可以重新探索。';refresh();});document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{gameBug=b.dataset.mode==='bug';gameStars=0;gameWon=false;gameMessage=gameBug?'這是刻意準備的錯誤情境，先照原規則測試。':'依三顆星的規則，重做剛才的測試。';refresh();}));}
 function render(){
  stop();updateRoute();$('#navigation').hidden=lesson===null;$('#teacher').hidden=lesson===null;$('#contents').hidden=lesson===null;
- if(lesson===null){slide.innerHTML=`<section class="curriculum"><div class="course-welcome"><p class="menu-lead">八堂親子動態課程</p><h1>AI 遊戲實驗室</h1><p class="lead">打造自己的遊戲，<br>也學會保護作品與帳號。</p><p class="small">每堂20～30分鐘，由家長陪同。<br>準備紙筆，先各自想，再一起說。</p><p class="small">第03、06、07堂附原課程影片，可直接在課堂中播放。</p></div><ol class="lesson-list">${curriculum.lessons.map((l,i)=>`<li><button class="lesson-entry" data-lesson="${i}"><span class="number">${String(l.id).padStart(2,'0')}</span><span><strong>${esc(l.title)}</strong><small>${esc(l.question)}</small></span><span class="media-label">${l.video?'附影片':allSlides[i].length+'頁'}</span></button></li>`).join('')}</ol></section>`;document.querySelectorAll('[data-lesson]').forEach(b=>b.addEventListener('click',()=>openLesson(Number(b.dataset.lesson))));navigationUI.update(null);document.title='AI 遊戲實驗室｜八堂動態課程 v1.4';return;}
+ if(lesson===null){slide.innerHTML=`<section class="curriculum"><div class="course-welcome"><p class="menu-lead">八堂親子動態課程</p><h1>AI 遊戲實驗室</h1><p class="lead">打造自己的遊戲，<br>也學會保護作品與帳號。</p><p class="small">每堂20～30分鐘，由家長陪同。<br>準備紙筆，先各自想，再一起說。</p><p class="small">第03、06、07堂附原課程影片，可直接在課堂中播放。</p></div><ol class="lesson-list">${curriculum.lessons.map((l,i)=>`<li><button class="lesson-entry" data-lesson="${i}"><span class="number">${String(l.id).padStart(2,'0')}</span><span><strong>${esc(l.title)}</strong><small>${esc(l.question)}</small></span><span class="media-label">${l.video?'附影片':allSlides[i].length+'頁'}</span></button></li>`).join('')}</ol></section>`;document.querySelectorAll('[data-lesson]').forEach(b=>b.addEventListener('click',()=>openLesson(Number(b.dataset.lesson))));navigationUI.update(null);document.title='AI 遊戲實驗室｜八堂動態課程 v1.5';return;}
+ const faithfulPages=new Set(['1/5','1/9','3/5','3/6','7/2','7/5','7/6']);
  const original=pptStudents[lesson][page],l=curriculum.lessons[lesson],s=current(),isVideo=hasVideo(),clock=lesson===0?firstClocks[page]:clocks[s.stage],stage=s.kind==='stage'?stageNames[s.stage]:s.kind==='picture'?'看圖找差別':'親子開場';
  let left=eyebrow(stage)+`<h1>${esc(s.title)}</h1>`,right='',after='';
  if(s.kind==='picture'){
@@ -83,9 +84,11 @@ function render(){
   if(s.stage===3)left+='<button class="task-action primary" id="open-prompt">家長開啟提示詞</button>';
   // 原學生頁保留原稿；詳細理解檢核放在帶課提示。
  }
- left+=`<p class="lesson-clock">25分鐘帶課版 · ${esc(clock)}${lesson===0&&page<3?'':' 分鐘'}</p>`;
- slide.innerHTML=`<section class="slide ${s.kind==='picture'?'picture-slide':''} ${s.kind==='history'?'history-lines':''}" data-lesson="${l.id}" data-page="${page+1}" data-stage="${s.stage??s.kind}"><div class="copy">${left}</div><div class="scene-wrap">${right}</div></section>${after}`;
- $('#position').textContent=`${page+1} / ${allSlides[lesson].length} 頁`;$('#version').textContent='第'+String(l.id).padStart(2,'0')+'堂 · 八堂親子課程 v1.4';
+ const sourceFaithful=faithfulPages.has(l.id+'/'+(page+1));
+ if(sourceFaithful){if(isVideo||s.stage===4)after=`<div class="source-activity">${right}</div>`;right='';}
+ left+=`<p class="lesson-clock">${sourceFaithful?esc(original.clock):'25分鐘帶課版 · '+esc(clock)+(lesson===0&&page<3?'':' 分鐘')}</p>`;
+ slide.innerHTML=`<section class="slide ${sourceFaithful?'ppt-source-page':''} ${s.kind==='picture'?'picture-slide':''} ${s.kind==='history'?'history-lines':''}" data-lesson="${l.id}" data-page="${page+1}" data-stage="${s.stage??s.kind}"><div class="copy">${left}</div><div class="scene-wrap">${right}</div></section>${after}`;
+ $('#position').textContent=`${page+1} / ${allSlides[lesson].length} 頁`;$('#version').textContent='第'+String(l.id).padStart(2,'0')+'堂 · 八堂親子課程 v1.5';
  prev.disabled=page===0;
  next.textContent=page<allSlides[lesson].length-1?'下一頁':lesson<7?'開始下一堂':'回八堂目錄';next.disabled=false;
  navigationUI.update({lesson,page,slides:allSlides[lesson],title:l.title,videoStage:l.video?l.video.stage-1:null});
@@ -94,7 +97,7 @@ function render(){
  // 原圖保持靜止；鑰匙與開門的動作只由實際操作觸發。
  bindCards();bindGame();document.querySelectorAll('[data-quadrant]').forEach(b=>b.addEventListener('click',()=>{step=Number(b.dataset.quadrant);render();}));
  $('#open-prompt')?.addEventListener('click',()=>showNotes('prompt'));$('#narration')?.addEventListener('click',()=>showNotes('narration'));$('#transfer-reveal')?.addEventListener('click',()=>{transferAnswer=!transferAnswer;render();});
- document.title='第'+l.id+'堂 '+s.title+'｜AI遊戲實驗室 v1.4';
+ document.title='第'+l.id+'堂 '+s.title+'｜AI遊戲實驗室 v1.5';
 }
 function bindCards(){document.querySelectorAll('[data-choice]').forEach(b=>b.addEventListener('click',()=>{const value=b.dataset.choice;if(lesson===0){const selected=Array.isArray(cardChoice)?cardChoice:[];cardChoice=selected.includes(value)?selected.filter(x=>x!==value):[...selected,value];}else cardChoice=value;render();[...document.querySelectorAll('[data-choice]')].find(x=>x.dataset.choice===value)?.focus();}));$('#card-reveal')?.addEventListener('click',()=>{cardAnswer=!cardAnswer;render();});$('#card-next')?.addEventListener('click',()=>{card=Math.min(2,card+1);cardChoice='';cardAnswer=false;render();});}
 function dialogOpen(){return !!document.querySelector('dialog[open]');}
@@ -109,6 +112,7 @@ function showNotes(mode='guide'){
  else if(mode==='narration'&&l.video){body='<p>原影片v2.0沒有配音，使用原家長旁白稿v1.0。影片版本與旁白版本不同是正常的。</p><div class="narration">'+esc(l.video.script)+'</div>';}
  else {
   body=para('核心問題',l.question)+para('當堂成果',l.outcome)+para('課前準備',l.prep)+para('本頁帶法',s.kind==='opening'?curriculum.opening[0].narration:s.kind==='history'?pptGuidance.historyIntro:s.kind==='picture'?curriculum.revolution.narration:[l.slides[0][1].join('；'),l.talk,l.game,l.practice,l.transfer,l.exit][s.stage]);
+  if(pptGuidance.pages[l.id+'/'+(page+1)])body+=para('本頁新版帶法',pptGuidance.pages[l.id+'/'+(page+1)]);
   body+='<h3>家長要掌握的概念</h3><ul class="notes-list">'+l.concept.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'+para('容易教錯的地方',l.misconception);
   if(s.kind==='history'||s.kind==='picture')body+=para('歷史與插畫界線',s.kind==='history'?curriculum.openingFact:curriculum.revolution.factNote);
   if(s.stage===2)body+='<h3>情境與參考說法</h3>'+l.cards.map(c=>'<p><strong>'+esc(c[0])+'</strong><br>'+esc(c[1])+'</p>').join('');
