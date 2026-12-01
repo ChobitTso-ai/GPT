@@ -1,5 +1,5 @@
 /** © 2026 Tso KY - All Rights Reserved
- * Protected against reverse engineering and unauthorized modification · v1.3
+ * Protected against reverse engineering and unauthorized modification · v1.6
  * 整頁導覽、頁面縮圖與觸控手勢；保留題目自己的互動。
  */
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -20,8 +20,8 @@ export function createPresentationNavigation({goPage,forward,back,onOverviewOpen
   document.querySelector('#pages-intro').textContent=state.title+'，點縮圖直接前往。';
   grid.innerHTML=state.slides.map((s,i)=>{
    const picture=s.kind==='picture',video=s.kind==='stage'&&s.stage===state.videoStage;
-   const asset=picture?'revolutions':video?'cover':s.stage===3?'door':'wall';
-   return `<button class="page-thumbnail" data-go-page="${i}" ${i===state.page?'aria-current="page"':''}><span class="page-preview" aria-hidden="true"><span class="preview-copy"><b>${esc(s.title)}</b><span>${esc(s.lines.slice(0,2).join('／'))}</span></span><span class="preview-art"><img src="assets/${asset}.webp" alt="">${video?'<span>課堂影片</span>':picture?'':'<i></i><i></i><i></i>'}</span></span><span class="page-thumbnail-number">第 ${i+1} 頁${i===state.page?' · 目前頁面':''}</span><strong>${esc(s.title)}</strong></button>`;
+   const asset=picture?'revolutions':'cover';
+   return `<button class="page-thumbnail" data-go-page="${i}" ${i===state.page?'aria-current="page"':''}><span class="page-preview ${picture?'picture-preview':''}" aria-hidden="true"><span class="preview-copy"><b>${esc(s.title)}</b><span>${esc(s.lines.slice(0,2).join('／'))}</span></span><span class="preview-art"><img src="assets/${asset}.webp" alt="">${video?'<span>課堂影片</span>':picture?'':''}</span></span><span class="page-thumbnail-number">第 ${i+1} 頁${i===state.page?' · 目前頁面':''}</span><strong>${esc(s.title)}</strong></button>`;
   }).join('');
   grid.querySelectorAll('[data-go-page]').forEach(b=>b.addEventListener('click',()=>{
    const destination=Number(b.dataset.goPage),same=destination===state.page;
